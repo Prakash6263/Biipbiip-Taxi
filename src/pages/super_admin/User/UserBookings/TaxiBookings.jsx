@@ -146,10 +146,14 @@ const TaxiBookings = () => {
                     <td className="text-slate-600 font-mono text-xs">{t.carNo || '—'}</td>
 
                     {/* Pickup */}
-                    <td className="text-xs text-slate-700 max-w-[200px] truncate" title={t.pickup}>{t.pickup}</td>
+                    <td className="text-xs text-slate-700 whitespace-normal break-words min-w-[180px] max-w-[240px]">
+                      {t.pickup}
+                    </td>
 
                     {/* Drop */}
-                    <td className="text-xs text-slate-700 max-w-[200px] truncate" title={t.dropPoint}>{t.dropPoint}</td>
+                    <td className="text-xs text-slate-700 whitespace-normal break-words min-w-[180px] max-w-[240px]">
+                      {t.dropPoint}
+                    </td>
 
                     {/* Fare */}
                     <td className="font-extrabold text-slate-900 text-base">{currency(t.fare || 0)}</td>
