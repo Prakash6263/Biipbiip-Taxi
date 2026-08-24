@@ -654,4 +654,38 @@ export const deleteDriverRatingApi = async (ratingId, token) => {
   }
 };
 
+export const fetchDriverByIdApi = async (driverId, token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/super-admin/driver/${driverId}`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching driver details failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      driverData: resJson.data,
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchDriverByIdApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during fetching driver details.',
+    };
+  }
+};
+
+
 

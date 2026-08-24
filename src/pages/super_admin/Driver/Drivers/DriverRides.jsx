@@ -15,10 +15,12 @@ import {
   MapPinOff,
   Navigation,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Loader2
 } from 'lucide-react';
 import Badge from '../../../../components/Badge';
 import EmptyState from '../../../../components/EmptyState';
+import { fetchDriverByIdApi } from '../../../../utils/api';
 
 const DriverRides = ({ selectedDriverId, setSelectedDriverId }) => {
   const { state, currentUser, syncDriverRidesStats } = useApp();
@@ -26,12 +28,38 @@ const DriverRides = ({ selectedDriverId, setSelectedDriverId }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
 
+  const [activeDriverData, setActiveDriverData] = useState(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+
   useEffect(() => {
     if (currentUser && currentUser.token) {
       syncDriverRidesStats(currentUser.token);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.token]);
+
+  useEffect(() => {
+    if (selectedDriverId && currentUser && currentUser.token) {
+      setLoadingDetails(true);
+      fetchDriverByIdApi(selectedDriverId, currentUser.token)
+        .then((res) => {
+          setLoadingDetails(false);
+          if (res.success) {
+            setActiveDriverData(res.driverData);
+          } else {
+            console.error(res.message);
+            setActiveDriverData(null);
+          }
+        })
+        .catch((err) => {
+          console.error(err);
+          setLoadingDetails(false);
+          setActiveDriverData(null);
+        });
+    } else {
+      setActiveDriverData(null);
+    }
+  }, [selectedDriverId, currentUser]);
 
   // Extract only verified drivers (loaded from driverRidesStats API)
   const drivers = useMemo(() => {
@@ -72,27 +100,65 @@ const DriverRides = ({ selectedDriverId, setSelectedDriverId }) => {
   // If selectedDriverId is set, get the corresponding driver
   const activeDriver = useMemo(() => {
     if (!selectedDriverId) return null;
+    if (activeDriverData && activeDriverData.driver) {
+      const d = activeDriverData.driver;
+      const user = d.user || {};
+      return {
+        id: d._id,
+        userName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Driver',
+        userEmail: user.email || 'N/A',
+        userPhone: user.phoneNumber || 'N/A',
+        carName: d.vehicleName || 'N/A',
+        registrationNo: d.vehicleRegistrationNumber || 'N/A',
+      };
+    }
+    // Fallback while loading
     return drivers.find((d) => d.id === selectedDriverId) || null;
-  }, [drivers, selectedDriverId]);
+  }, [drivers, selectedDriverId, activeDriverData]);
 
-  // If a driver is active, get their rides
+  // If a driver is active, get their rides from backend history
   const rides = useMemo(() => {
-    if (!activeDriver) return [];
-    return getDriverRides(activeDriver.id);
-  }, [activeDriver]);
+    if (!selectedDriverId) return [];
+    if (activeDriverData && activeDriverData.rideHistory) {
+      return activeDriverData.rideHistory.map((r) => ({
+        id: r.rideId || r._id || '',
+        date: r.date || new Date().toISOString(),
+        customerName: r.customerName || 'Customer',
+        customerPhone: r.phone || 'N/A',
+        pickup: r.pickup || 'N/A',
+        drop: r.dropPoint || 'N/A',
+        km: r.distance || 0,
+        price: r.fare || 0,
+        tip: r.tip || 0,
+        status: r.status || 'PENDING',
+      }));
+    }
+    return [];
+  }, [selectedDriverId, activeDriverData]);
 
   // Compute total stats for the active driver
   const stats = useMemo(() => {
-    if (activeDriver) {
+    if (activeDriverData && activeDriverData.stats) {
+      const s = activeDriverData.stats;
       return {
-        totalRides: activeDriver.totalRides,
-        totalKm: activeDriver.totalKm,
-        totalRevenue: activeDriver.totalRides * 450, // estimated
-        totalTips: activeDriver.totalRides * 25,     // estimated
+        totalRides: s.totalRides || 0,
+        totalKm: s.totalDistance || 0,
+        totalRevenue: s.totalRevenue || 0,
+        totalTips: 0,
+      };
+    }
+    // Fallback to driver list stats
+    const d = drivers.find((d) => d.id === selectedDriverId);
+    if (d) {
+      return {
+        totalRides: d.totalRides,
+        totalKm: d.totalKm,
+        totalRevenue: d.totalRides * 450,
+        totalTips: 0,
       };
     }
     return { totalRides: 0, totalKm: 0, totalRevenue: 0, totalTips: 0 };
-  }, [activeDriver]);
+  }, [drivers, selectedDriverId, activeDriverData]);
 
   const getStatusBadge = (status) => {
     switch (String(status).toLowerCase()) {
@@ -234,16 +300,16 @@ const DriverRides = ({ selectedDriverId, setSelectedDriverId }) => {
                   </button>
                   {Array.from({ length: totalPages || 1 }).map((_, index) => {
                     const pageNum = index + 1;
-                    const isActive = currentPage === pageNum;
                     return (
                       <button
                         key={pageNum}
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`h-7 w-7 rounded-lg flex items-center justify-center font-bold text-xs transition ${
-                          isActive
-                            ? 'bg-[#00D6CC] text-white shadow-sm shadow-[#00D6CC]/15'
-                            : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-600'
-                        }`}
+                        className="h-7 w-7 rounded-lg flex items-center justify-center font-bold transition"
+                        style={
+                          currentPage === pageNum
+                            ? { backgroundColor: '#00D6CC', color: '#fff' }
+                            : { border: '1px solid #e2e8f0', backgroundColor: '#fff', color: '#475569' }
+                        }
                       >
                         {pageNum}
                       </button>
@@ -263,6 +329,15 @@ const DriverRides = ({ selectedDriverId, setSelectedDriverId }) => {
         ) : (
           <EmptyState title="No drivers found" message="No drivers match the search criteria." />
         )}
+      </div>
+    );
+  }
+
+  if (loadingDetails) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3 text-slate-400">
+        <Loader2 className="h-8 w-8 animate-spin text-[#00D6CC]" />
+        <p className="text-sm font-bold">Loading driver rides & statistics...</p>
       </div>
     );
   }
