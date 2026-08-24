@@ -70,8 +70,8 @@ const initialState = () => {
       userNotifications: [],
       companyNotifications: [],
       coupons: seedState.coupons || [],
-      allCompanyCars: seedState.allCompanyCars || [],
-      driverRatings: seedState.driverRatings || [],
+      allCompanyCars: [],
+      driverRatings: [],
       cancelReasons: defaultCancelReasons,
       supportTickets: defaultSupportTickets,
     };
@@ -84,8 +84,8 @@ const initialState = () => {
     userNotifications: loaded.userNotifications || [],
     companyNotifications: loaded.companyNotifications || [],
     coupons: loaded.coupons || seedState.coupons || [],
-    allCompanyCars: loaded.allCompanyCars || seedState.allCompanyCars || [],
-    driverRatings: loaded.driverRatings ?? seedState.driverRatings ?? [],
+    allCompanyCars: loaded.allCompanyCars || [],
+    driverRatings: loaded.driverRatings || [],
     cancelReasons: loaded.cancelReasons || defaultCancelReasons,
     supportTickets: loaded.supportTickets || defaultSupportTickets,
   };
@@ -555,25 +555,14 @@ export const AppProvider = ({ children }) => {
     const apiResult = await fetchAllCompanyCarsApi(token);
     if (!apiResult.success) {
       console.error('Failed to sync company cars from backend:', apiResult.message);
-      // Fallback to demo data if API fails
-      if (seedState.allCompanyCars && seedState.allCompanyCars.length > 0) {
-        setState((prev) => ({
-          ...prev,
-          allCompanyCars: seedState.allCompanyCars,
-        }));
-      }
+      setState((prev) => ({
+        ...prev,
+        allCompanyCars: [],
+      }));
       return;
     }
 
     const backendCars = apiResult.cars || [];
-    if (backendCars.length === 0 && seedState.allCompanyCars && seedState.allCompanyCars.length > 0) {
-      // Use demo data if backend returns empty
-      setState((prev) => ({
-        ...prev,
-        allCompanyCars: seedState.allCompanyCars,
-      }));
-      return;
-    }
 
     const formattedCars = backendCars.map((car) => {
       const company = state.companies.find(c => c.id === (car.companyId?._id || car.companyId));
