@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../../../context/AppContext';
-import { getDriverRides } from '../../../../data/ridesData';
 import { formatDate } from '../../../../utils/storage';
 import {
   Search,
