@@ -1,35 +1,31 @@
 import { useState, useMemo, useEffect } from 'react';
 import EmptyState from '../../../../components/EmptyState';
 import { useApp } from '../../../../context/AppContext';
-import { Search, User, Mail, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatDate } from '../../../../utils/storage';
+import { Search, User, Mail, Phone, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const UsersAll = () => {
-  const { state } = useApp();
+  const { state, currentUser, syncAllUsers } = useApp();
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
+
+  useEffect(() => {
+    if (currentUser && currentUser.token) {
+      syncAllUsers(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
 
   // Reset page to 1 when search changes
   useEffect(() => {
     setCurrentPage(1);
   }, [search]);
 
-  // Demo data
-  const demoUsers = [
-    { id: 'USR001', name: 'Rahul Sharma', email: 'rahul.sharma@email.com', role: 'user' },
-    { id: 'USR002', name: 'Priya Patel', email: 'priya.patel@email.com', role: 'user' },
-    { id: 'USR003', name: 'Amit Kumar', email: 'amit.kumar@email.com', role: 'user' },
-    { id: 'USR004', name: 'Sneha Reddy', email: 'sneha.reddy@email.com', role: 'user' },
-    { id: 'USR005', name: 'Vikram Singh', email: 'vikram.singh@email.com', role: 'user' },
-    { id: 'USR006', name: 'Anjali Mehta', email: 'anjali.mehta@email.com', role: 'user' },
-    { id: 'USR007', name: 'Rajesh Gupta', email: 'rajesh.gupta@email.com', role: 'user' },
-    { id: 'USR008', name: 'Kavita Joshi', email: 'kavita.joshi@email.com', role: 'user' },
-  ];
-
   const normalUsers = useMemo(() => {
-    const users = demoUsers;
+    const users = state.users || [];
     return users.filter(
-      (u) => u.role !== 'admin' && u.role !== 'super_admin'
+      (u) => !u.roles.includes('SUPERADMIN') && !u.roles.includes('SUPER_ADMIN')
     );
   }, [state.users]);
 
@@ -37,7 +33,8 @@ const UsersAll = () => {
     return normalUsers.filter(
       (u) =>
         u.name?.toLowerCase().includes(search.toLowerCase()) ||
-        u.email?.toLowerCase().includes(search.toLowerCase())
+        u.email?.toLowerCase().includes(search.toLowerCase()) ||
+        u.phoneNumber?.toLowerCase().includes(search.toLowerCase())
     );
   }, [normalUsers, search]);
 
@@ -79,8 +76,11 @@ const UsersAll = () => {
               <thead>
                 <tr>
                   <th className="font-bold text-slate-400">User</th>
+                  <th className="font-bold text-slate-400">Phone</th>
                   <th className="font-bold text-slate-400">Email</th>
                   <th className="font-bold text-slate-400 text-center">Role</th>
+                  <th className="font-bold text-slate-400 text-center">Status</th>
+                  <th className="font-bold text-slate-400">Registered</th>
                 </tr>
               </thead>
               <tbody>
@@ -89,32 +89,79 @@ const UsersAll = () => {
                     {/* USER column */}
                     <td>
                       <div className="flex items-center gap-3">
-                        <div
-                          className="h-9 w-9 rounded-xl flex items-center justify-center font-bold text-sm uppercase text-white"
-                          style={{ backgroundColor: '#031E3C' }}
-                        >
-                          {u.name.slice(0, 2)}
-                        </div>
+                        {u.avatar ? (
+                          <img
+                            src={u.avatar}
+                            alt={u.name}
+                            className="h-9 w-9 rounded-xl object-cover border border-slate-100"
+                            onError={(e) => {
+                              e.target.onerror = null;
+                              e.target.src = "https://st2.depositphotos.com/1006318/5909/v/450/depositphotos_59094701-stock-illustration-businessman-profile-icon.jpg";
+                            }}
+                          />
+                        ) : (
+                          <div
+                            className="h-9 w-9 rounded-xl flex items-center justify-center font-bold text-sm uppercase text-white"
+                            style={{ backgroundColor: '#031E3C' }}
+                          >
+                            {u.name.slice(0, 2)}
+                          </div>
+                        )}
                         <div>
                           <div className="font-bold text-slate-900 text-sm">{u.name}</div>
-                          <div className="text-xs text-slate-400 mt-0.5">ID: {u.id}</div>
+                          <div className="text-xs text-slate-400 mt-0.5 font-mono">ID: {u.id}</div>
                         </div>
                       </div>
                     </td>
 
+                    {/* PHONE column */}
+                    <td className="text-slate-700 font-semibold text-xs leading-5">
+                      <div className="flex items-center gap-1.5">
+                        <Phone size={12} className="text-slate-400" />
+                        {u.phoneNumber}
+                      </div>
+                    </td>
+
                     {/* EMAIL column */}
-                    <td>
-                      <div className="text-sm text-slate-700">{u.email}</div>
+                    <td className="text-slate-600 text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <Mail size={12} className="text-slate-400" />
+                        {u.email}
+                      </div>
                     </td>
 
                     {/* ROLE column */}
                     <td className="text-center">
-                      <span
-                        className="inline-flex items-center justify-center rounded-full border px-4 py-1 text-xs font-bold capitalize"
-                        style={{ color: '#031E3C', borderColor: 'rgba(3, 30, 60, 0.2)', backgroundColor: 'rgba(3, 30, 60, 0.04)' }}
-                      >
-                        {u.role || 'user'}
-                      </span>
+                      {u.roles.map((r, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center justify-center rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider mx-0.5"
+                          style={{ color: '#031E3C', borderColor: 'rgba(3, 30, 60, 0.2)', backgroundColor: 'rgba(3, 30, 60, 0.04)' }}
+                        >
+                          {r}
+                        </span>
+                      ))}
+                    </td>
+
+                    {/* STATUS column */}
+                    <td className="text-center align-middle">
+                      {u.isActive ? (
+                        <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold ring-1 ring-emerald-200 text-emerald-700">
+                          Active
+                        </span>
+                      ) : (
+                        <span className="inline-flex rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold ring-1 ring-slate-200 text-slate-600">
+                          Inactive
+                        </span>
+                      )}
+                    </td>
+
+                    {/* REGISTERED column */}
+                    <td className="text-slate-500 font-semibold text-xs leading-5">
+                      <div className="flex items-center gap-1.5">
+                        <Calendar size={12} className="text-slate-400" />
+                        {formatDate(u.createdAt)}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -167,7 +214,7 @@ const UsersAll = () => {
           )}
         </div>
       ) : (
-        <EmptyState title="No users found" message="No normal users match the search criteria." />
+        <EmptyState title="No users found" message="No registered passenger accounts match the search criteria." />
       )}
     </div>
   );

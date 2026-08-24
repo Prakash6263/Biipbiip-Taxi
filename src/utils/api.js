@@ -687,5 +687,39 @@ export const fetchDriverByIdApi = async (driverId, token) => {
   }
 };
 
+export const fetchAllUsersApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/super-admin/users`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching users list failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      users: resJson.data?.users || [],
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchAllUsersApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during fetching users list.',
+    };
+  }
+};
+
+
 
 

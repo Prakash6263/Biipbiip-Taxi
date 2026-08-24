@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { seedState } from '../data/mockData';
 import { loadState, saveState, uid } from '../utils/storage';
-import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdminApi, fetchAllDriversApi, updateDriverStatusApi, fetchAllCompaniesApi, updateCompanyStatusApi, fetchAllCompanyCarsApi, updateCompanyCarStatusApi, fetchDashboardStatsApi, fetchDriverRidesStatsApi, fetchDriverRatingsApi, deleteDriverRatingApi } from '../utils/api';
+import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdminApi, fetchAllDriversApi, updateDriverStatusApi, fetchAllCompaniesApi, updateCompanyStatusApi, fetchAllCompanyCarsApi, updateCompanyCarStatusApi, fetchDashboardStatsApi, fetchDriverRidesStatsApi, fetchDriverRatingsApi, deleteDriverRatingApi, fetchAllUsersApi } from '../utils/api';
 
 const AppContext = createContext(null);
 
@@ -75,6 +75,7 @@ const initialState = () => {
       driverRatings: [],
       cancelReasons: defaultCancelReasons,
       supportTickets: defaultSupportTickets,
+      users: [],
     };
   }
   return {
@@ -89,6 +90,7 @@ const initialState = () => {
     driverRatings: loaded.driverRatings || [],
     cancelReasons: loaded.cancelReasons || defaultCancelReasons,
     supportTickets: loaded.supportTickets || defaultSupportTickets,
+    users: loaded.users || [],
   };
 };
 
@@ -1115,6 +1117,32 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
+  const syncAllUsers = async (token) => {
+    const apiResult = await fetchAllUsersApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync users from backend:', apiResult.message);
+      return;
+    }
+
+    const backendUsers = apiResult.users || [];
+    const formattedUsers = backendUsers.map((u) => ({
+      id: u._id,
+      name: (u.firstName || u.lastName) ? `${u.firstName || ''} ${u.lastName || ''}`.trim() : (u.phoneNumber || 'Unnamed Passenger'),
+      email: u.email || 'N/A',
+      phoneNumber: u.phoneNumber ? `${u.countryCode || ''} ${u.phoneNumber}`.trim() : 'N/A',
+      avatar: u.avatar || 'https://st2.depositphotos.com/1006318/5909/v/450/depositphotos_59094701-stock-illustration-businessman-profile-icon.jpg',
+      roles: u.roles || ['USER'],
+      isVerified: !!u.isVerified,
+      isActive: !!u.isActive,
+      createdAt: u.createdAt || new Date().toISOString(),
+    }));
+
+    setState((prev) => ({
+      ...prev,
+      users: formattedUsers,
+    }));
+  };
+
   const deleteDriverRating = async (id) => {
     if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
       const apiResult = await deleteDriverRatingApi(id, currentUser.token);
@@ -1302,6 +1330,7 @@ export const AppProvider = ({ children }) => {
       syncDriverRidesStats,
       syncDriverRatings,
       syncDashboardStats,
+      syncAllUsers,
     }),
     [state, currentUser],
   );
