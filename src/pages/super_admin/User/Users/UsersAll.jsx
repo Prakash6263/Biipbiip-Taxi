@@ -25,7 +25,10 @@ const UsersAll = () => {
   const normalUsers = useMemo(() => {
     const users = state.users || [];
     return users.filter(
-      (u) => !u.roles.includes('SUPERADMIN') && !u.roles.includes('SUPER_ADMIN')
+      (u) => {
+        const roles = u.roles || [];
+        return !roles.includes('SUPERADMIN') && !roles.includes('SUPER_ADMIN');
+      }
     );
   }, [state.users]);
 
@@ -132,7 +135,7 @@ const UsersAll = () => {
 
                     {/* ROLE column */}
                     <td className="text-center">
-                      {u.roles.map((r, idx) => (
+                      {(u.roles || []).map((r, idx) => (
                         <span
                           key={idx}
                           className="inline-flex items-center justify-center rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider mx-0.5"
