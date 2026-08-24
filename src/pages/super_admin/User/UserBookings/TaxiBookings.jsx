@@ -97,7 +97,7 @@ const TaxiBookings = () => {
             <table className="table table-bordered table-striped mb-0">
               <thead>
                 <tr>
-                  <th className="font-bold text-slate-400">Booking ID</th>
+                  <th className="font-bold text-slate-400">S.No</th>
                   <th className="font-bold text-slate-400">Customer Name</th>
                   <th className="font-bold text-slate-400">Phone</th>
                   <th className="font-bold text-slate-400">Driver Name</th>
@@ -111,12 +111,12 @@ const TaxiBookings = () => {
                 </tr>
               </thead>
               <tbody>
-                {paginatedTaxi.map((t) => (
+                {paginatedTaxi.map((t, index) => (
                   <tr key={t.id} className="hover:bg-slate-50/40 transition-colors">
-                    {/* Booking ID */}
+                    {/* S.No */}
                     <td>
-                      <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded px-2 py-0.5" title={t.id}>
-                        {t.id ? `${t.id.slice(0, 8)}...` : '—'}
+                      <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded px-2 py-0.5" title={`Booking ID: ${t.id}`}>
+                        {(currentPage - 1) * itemsPerPage + index + 1}
                       </span>
                     </td>
 
