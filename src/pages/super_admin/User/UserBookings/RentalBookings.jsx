@@ -1,52 +1,41 @@
 import { useState, useMemo, useEffect } from 'react';
-import Badge from '../../../../components/Badge';
 import EmptyState from '../../../../components/EmptyState';
 import { useApp } from '../../../../context/AppContext';
 import { formatDate, currency } from '../../../../utils/storage';
 import { Search, User, Mail, Phone, Calendar, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const RentalBookings = () => {
-  const { state } = useApp();
+  const { state, currentUser, syncAllRentalBookings } = useApp();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
+
+  useEffect(() => {
+    if (currentUser && currentUser.token) {
+      syncAllRentalBookings(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
 
   // Reset page to 1 when search or filter changes
   useEffect(() => {
     setCurrentPage(1);
   }, [search, filter]);
 
-  // Demo data
-  const demoCars = [
-    { id: 'CAR001', name: 'Honda City', pricePerDay: 2500 },
-    { id: 'CAR002', name: 'Maruti Swift', pricePerDay: 1800 },
-    { id: 'CAR003', name: 'Hyundai i20', pricePerDay: 2000 },
-    { id: 'CAR004', name: 'Toyota Innova', pricePerDay: 3500 },
-    { id: 'CAR005', name: 'Mahindra XUV500', pricePerDay: 4000 },
-  ];
-
-  const demoRentals = [
-    { id: 'RNT001', customerName: 'Rahul Sharma', customerEmail: 'rahul.sharma@email.com', customerPhone: '+91 98765 43210', carId: 'CAR001', pickupDate: '2025-01-15', returnDate: '2025-01-18', status: 'active', createdAt: '2025-01-10T10:30:00Z' },
-    { id: 'RNT002', customerName: 'Priya Patel', customerEmail: 'priya.patel@email.com', customerPhone: '+91 98765 43211', carId: 'CAR002', pickupDate: '2025-01-20', returnDate: '2025-01-25', status: 'pending', createdAt: '2025-01-12T14:20:00Z' },
-    { id: 'RNT003', customerName: 'Amit Kumar', customerEmail: 'amit.kumar@email.com', customerPhone: '+91 98765 43212', carId: 'CAR003', pickupDate: '2025-01-10', returnDate: '2025-01-12', status: 'returned', createdAt: '2025-01-08T09:15:00Z' },
-    { id: 'RNT004', customerName: 'Sneha Reddy', customerEmail: 'sneha.reddy@email.com', customerPhone: '+91 98765 43213', carId: 'CAR004', pickupDate: '2025-01-22', returnDate: '2025-01-24', status: 'pending', createdAt: '2025-01-14T16:45:00Z' },
-    { id: 'RNT005', customerName: 'Vikram Singh', customerEmail: 'vikram.singh@email.com', customerPhone: '+91 98765 43214', carId: 'CAR005', pickupDate: '2025-01-18', returnDate: '2025-01-20', status: 'rejected', createdAt: '2025-01-11T11:00:00Z' },
-    { id: 'RNT006', customerName: 'Anjali Mehta', customerEmail: 'anjali.mehta@email.com', customerPhone: '+91 98765 43215', carId: 'CAR001', pickupDate: '2025-01-25', returnDate: '2025-01-28', status: 'pending', createdAt: '2025-01-15T13:30:00Z' },
-  ];
-
-  const rentalRequests = useMemo(
-    () => state.rentalRequests && state.rentalRequests.length > 0 ? state.rentalRequests : demoRentals,
-    [state.rentalRequests]
-  );
+  const rentalRequests = useMemo(() => {
+    return state.rentalBookings || [];
+  }, [state.rentalBookings]);
 
   const filteredRentals = useMemo(() => {
     return rentalRequests.filter((r) => {
       const matchesSearch =
         r.customerName?.toLowerCase().includes(search.toLowerCase()) ||
-        r.customerEmail?.toLowerCase().includes(search.toLowerCase()) ||
-        r.customerPhone?.toLowerCase().includes(search.toLowerCase());
-      const matchesFilter = filter === 'all' ? true : r.status === filter;
+        r.carName?.toLowerCase().includes(search.toLowerCase()) ||
+        r.phone?.toLowerCase().includes(search.toLowerCase()) ||
+        r.email?.toLowerCase().includes(search.toLowerCase());
+
+      const matchesFilter = filter === 'all' ? true : r.status.toLowerCase() === filter.toLowerCase();
       return matchesSearch && matchesFilter;
     });
   }, [rentalRequests, search, filter]);
@@ -116,84 +105,72 @@ const RentalBookings = () => {
                 </tr>
               </thead>
               <tbody>
-                {paginatedRentals.map((r) => {
-                  const days = Math.max(
-                    1,
-                    Math.ceil(
-                      (new Date(r.returnDate) - new Date(r.pickupDate)) / 86400000
-                    )
-                  );
-                  const cars = state.cars && state.cars.length > 0 ? state.cars : demoCars;
-                  const car = cars.find((c) => c.id === r.carId);
-                  const amount = Number(car?.pricePerDay || 0) * days;
-
-                  return (
-                    <tr key={r.id} className="hover:bg-slate-50/40 transition-colors">
-                      {/* Customer Name */}
-                      <td className="font-bold text-slate-900 text-sm">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="h-9 w-9 rounded-xl flex items-center justify-center font-bold text-sm uppercase text-white"
-                            style={{ backgroundColor: '#031E3C' }}
-                          >
-                            {r.customerName.slice(0, 2)}
-                          </div>
-                          <span>{r.customerName}</span>
-                        </div>
-                      </td>
-
-                      {/* Car Name */}
-                      <td className="text-xs text-[#00D6CC] font-bold">
-                        🚗 {car?.name || 'Unknown Car'}
-                      </td>
-
-                      {/* Phone */}
-                      <td className="text-slate-600 font-semibold text-xs">{r.customerPhone}</td>
-
-                      {/* Email */}
-                      <td className="text-slate-600 text-xs">{r.customerEmail}</td>
-
-                      {/* Days */}
-                      <td className="font-bold text-slate-800 text-xs">
-                        {days} {days === 1 ? 'day' : 'days'}
-                      </td>
-
-                      {/* Rental Dates */}
-                      <td className="text-xs text-slate-500">
-                        {r.pickupDate} → {r.returnDate}
-                      </td>
-
-                      {/* Amount */}
-                      <td>
-                        <div className="font-extrabold text-slate-900 text-base">{currency(amount)}</div>
-                        <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1">
-                          <CreditCard size={10} /> Paid via wallet
-                        </div>
-                      </td>
-
-                      {/* Status */}
-                      <td className="text-center">
-                        <span
-                          className="inline-flex items-center justify-center rounded-full border px-4 py-1 text-xs font-bold capitalize"
-                          style={
-                            r.status === 'active' || r.status === 'returned'
-                              ? { color: '#10b981', borderColor: '#d1fae5', backgroundColor: '#f0fdf4' }
-                              : r.status === 'pending'
-                              ? { color: '#f59e0b', borderColor: '#fef3c7', backgroundColor: '#fffbeb' }
-                              : { color: '#ef4444', borderColor: '#fee2e2', backgroundColor: '#fef2f2' }
-                          }
+                {paginatedRentals.map((r) => (
+                  <tr key={r.id} className="hover:bg-slate-50/40 transition-colors">
+                    {/* Customer Name */}
+                    <td className="font-bold text-slate-900 text-sm">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="h-9 w-9 rounded-xl flex items-center justify-center font-bold text-sm uppercase text-white"
+                          style={{ backgroundColor: '#031E3C' }}
                         >
-                          {r.status}
-                        </span>
-                      </td>
+                          {r.customerName.slice(0, 2)}
+                        </div>
+                        <span>{r.customerName}</span>
+                      </div>
+                    </td>
 
-                      {/* Created */}
-                      <td className="text-right text-xs text-slate-500">
-                        {formatDate(r.createdAt)}
-                      </td>
-                    </tr>
-                  );
-                })}
+                    {/* Car Name */}
+                    <td className="text-xs text-[#00D6CC] font-bold">
+                      🚗 {r.carName}
+                    </td>
+
+                    {/* Phone */}
+                    <td className="text-slate-600 font-semibold text-xs">{r.phone}</td>
+
+                    {/* Email */}
+                    <td className="text-slate-600 text-xs">{r.email}</td>
+
+                    {/* Days */}
+                    <td className="font-bold text-slate-800 text-xs">
+                      {r.days} {r.days === 1 ? 'day' : 'days'}
+                    </td>
+
+                    {/* Rental Dates */}
+                    <td className="text-xs text-slate-500">
+                      {formatDate(r.startDate)} → {formatDate(r.endDate)}
+                    </td>
+
+                    {/* Amount */}
+                    <td>
+                      <div className="font-extrabold text-slate-900 text-base">{currency(r.amount)}</div>
+                      <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1">
+                        <CreditCard size={10} /> Paid via wallet
+                      </div>
+                    </td>
+
+                    {/* Status */}
+                    <td className="text-center">
+                      <span
+                        className="inline-flex items-center justify-center rounded-full border px-4 py-1 text-xs font-bold uppercase"
+                        style={
+                          r.status.toLowerCase() === 'active' || r.status.toLowerCase() === 'returned'
+                            ? { color: '#10b981', borderColor: '#d1fae5', backgroundColor: '#f0fdf4' }
+                            : r.status.toLowerCase() === 'pending'
+                            ? { color: '#f59e0b', borderColor: '#fef3c7', backgroundColor: '#fffbeb' }
+                            : { color: '#ef4444', borderColor: '#fee2e2', backgroundColor: '#fef2f2' }
+                        }
+                      >
+                        {r.status}
+                      </span>
+                    </td>
+
+                    {/* Created */}
+                    <td className="text-right text-xs text-slate-500">
+                      {formatDate(r.createdAt)}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -243,7 +220,7 @@ const RentalBookings = () => {
           )}
         </div>
       ) : (
-        <EmptyState title="No rental bookings" message="No rental bookings match the selected filters." />
+        <EmptyState title="No bookings found" message="No rental bookings match the search criteria." />
       )}
     </div>
   );
