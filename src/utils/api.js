@@ -460,7 +460,7 @@ export const updateCompanyStatusApi = async (companyId, status, token) => {
 
 export const fetchAllCompanyCarsApi = async (token) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/super-admin/all/company-cars`, {
+    const response = await fetch(`${API_BASE_URL}/super-admin/all/cars`, {
       method: 'GET',
       headers: {
         'accept': '*/*',
@@ -479,7 +479,7 @@ export const fetchAllCompanyCarsApi = async (token) => {
 
     return {
       success: true,
-      cars: resJson.data.cars,
+      cars: resJson.data.companiesCar || [],
       message: resJson.message,
     };
   } catch (error) {
@@ -491,16 +491,14 @@ export const fetchAllCompanyCarsApi = async (token) => {
   }
 };
 
-export const updateCompanyCarStatusApi = async (carId, status, token) => {
+export const updateCompanyCarStatusApi = async (carId, token) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/super-admin/company-car/update/status`, {
+    const response = await fetch(`${API_BASE_URL}/super-admin/car/${carId}/status`, {
       method: 'PATCH',
       headers: {
         'accept': '*/*',
         'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ carId, status }),
     });
 
     const resJson = await response.json();
@@ -514,7 +512,6 @@ export const updateCompanyCarStatusApi = async (carId, status, token) => {
 
     return {
       success: true,
-      car: resJson.data.car,
       message: resJson.message,
     };
   } catch (error) {
@@ -555,6 +552,104 @@ export const fetchDashboardStatsApi = async (token) => {
     return {
       success: false,
       message: error.message || 'Network error occurred during fetching dashboard stats.',
+    };
+  }
+};
+
+export const fetchDriverRidesStatsApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/super-admin/driver-rides`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching driver rides stats failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      driverRides: resJson.data.driverRides || [],
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchDriverRidesStatsApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during fetching driver rides stats.',
+    };
+  }
+};
+
+export const fetchDriverRatingsApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/super-admin/driver-ratings`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching driver ratings failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      ratings: resJson.data.ratings || [],
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchDriverRatingsApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during fetching driver ratings.',
+    };
+  }
+};
+
+export const deleteDriverRatingApi = async (ratingId, token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/super-admin/rating/${ratingId}`, {
+      method: 'DELETE',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Deleting driver rating failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in deleteDriverRatingApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during deleting driver rating.',
     };
   }
 };

@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { seedState } from '../data/mockData';
-import { loadState, saveState, uid } from '../utils/storage';
-import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdminApi, fetchAllDriversApi, updateDriverStatusApi, fetchAllCompaniesApi, updateCompanyStatusApi, fetchAllCompanyCarsApi, updateCompanyCarStatusApi, fetchDashboardStatsApi } from '../utils/api';
+import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdminApi, fetchAllDriversApi, updateDriverStatusApi, fetchAllCompaniesApi, updateCompanyStatusApi, fetchAllCompanyCarsApi, updateCompanyCarStatusApi, fetchDashboardStatsApi, fetchDriverRidesStatsApi, fetchDriverRatingsApi, deleteDriverRatingApi } from '../utils/api';
 
 const AppContext = createContext(null);
 
@@ -593,11 +592,8 @@ export const AppProvider = ({ children }) => {
       };
 
       let status = 'pending';
-      const backendStatus = String(car.verificationStatus || car.status || '').toUpperCase();
-      if (backendStatus === 'APPROVED' || backendStatus === 'VERIFIED') {
+      if (car.isVerified === true) {
         status = 'verified';
-      } else if (backendStatus === 'REJECTED') {
-        status = 'rejected';
       }
 
       return {
@@ -644,6 +640,38 @@ export const AppProvider = ({ children }) => {
     setState((prev) => ({
       ...prev,
       dashboardStats: apiResult.stats,
+    }));
+  };
+
+  const syncDriverRidesStats = async (token) => {
+    const apiResult = await fetchDriverRidesStatsApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync driver rides stats from backend:', apiResult.message);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      driverRidesStats: apiResult.driverRides || [],
+    }));
+  };
+
+  const syncDriverRatings = async (token) => {
+    const apiResult = await fetchDriverRatingsApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync driver ratings from backend:', apiResult.message);
+      return;
+    }
+    const formattedRatings = (apiResult.ratings || []).map((r) => ({
+      id: r.id,
+      riderName: r.riderName || 'Rider',
+      driverName: r.driverName || 'Driver',
+      rating: Number(r.rating) || 5,
+      comment: r.comments || '',
+      createdAt: r.dateAndTime || new Date().toISOString(),
+    }));
+    setState((prev) => ({
+      ...prev,
+      driverRatings: formattedRatings,
     }));
   };
 
@@ -1063,12 +1091,15 @@ export const AppProvider = ({ children }) => {
 
   const verifyCompanyCar = async (carId) => {
     if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
-      const apiResult = await updateCompanyCarStatusApi(carId, 'APPROVED', currentUser.token);
-      if (apiResult.success) {
-        await syncAllCompanyCars(currentUser.token);
-        return;
+      const car = (state.allCompanyCars || []).find((c) => c.id === carId);
+      if (car && car.status !== 'verified') {
+        const apiResult = await updateCompanyCarStatusApi(carId, currentUser.token);
+        if (apiResult.success) {
+          await syncAllCompanyCars(currentUser.token);
+          return;
+        }
+        console.error('Failed to verify company car on backend:', apiResult.message);
       }
-      console.error('Failed to verify company car on backend:', apiResult.message);
     }
 
     setState((prev) => ({
@@ -1081,12 +1112,15 @@ export const AppProvider = ({ children }) => {
 
   const rejectCompanyCar = async (carId, reason) => {
     if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
-      const apiResult = await updateCompanyCarStatusApi(carId, 'REJECTED', currentUser.token);
-      if (apiResult.success) {
-        await syncAllCompanyCars(currentUser.token);
-        return;
+      const car = (state.allCompanyCars || []).find((c) => c.id === carId);
+      if (car && car.status === 'verified') {
+        const apiResult = await updateCompanyCarStatusApi(carId, currentUser.token);
+        if (apiResult.success) {
+          await syncAllCompanyCars(currentUser.token);
+          return;
+        }
+        console.error('Failed to reject company car on backend:', apiResult.message);
       }
-      console.error('Failed to reject company car on backend:', apiResult.message);
     }
 
     setState((prev) => ({
@@ -1097,7 +1131,16 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
-  const deleteDriverRating = (id) => {
+  const deleteDriverRating = async (id) => {
+    if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
+      const apiResult = await deleteDriverRatingApi(id, currentUser.token);
+      if (apiResult.success) {
+        await syncDriverRatings(currentUser.token);
+        return;
+      }
+      console.error('Failed to delete driver rating on backend:', apiResult.message);
+    }
+
     setState((prev) => ({
       ...prev,
       driverRatings: prev.driverRatings.filter((r) => r.id !== id),
@@ -1272,6 +1315,8 @@ export const AppProvider = ({ children }) => {
       syncAllDrivers,
       syncAllCompanies,
       syncAllCompanyCars,
+      syncDriverRidesStats,
+      syncDriverRatings,
       syncDashboardStats,
     }),
     [state, currentUser],

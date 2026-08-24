@@ -21,15 +21,31 @@ import Badge from '../../../../components/Badge';
 import EmptyState from '../../../../components/EmptyState';
 
 const DriverRides = ({ selectedDriverId, setSelectedDriverId }) => {
-  const { state } = useApp();
+  const { state, currentUser, syncDriverRidesStats } = useApp();
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
 
-  // Extract only verified drivers (stored in verificationRequests)
+  useEffect(() => {
+    if (currentUser && currentUser.token) {
+      syncDriverRidesStats(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
+
+  // Extract only verified drivers (loaded from driverRidesStats API)
   const drivers = useMemo(() => {
-    return (state.verificationRequests || []).filter((d) => d.status === 'verified');
-  }, [state.verificationRequests]);
+    return (state.driverRidesStats || []).map((d) => ({
+      id: d.id,
+      userName: `${d.firstName || ''} ${d.lastName || ''}`.trim() || 'Driver',
+      userEmail: d.email || 'N/A',
+      userPhone: d.phoneNumber || 'N/A',
+      carName: d.vehicleName || 'N/A',
+      registrationNo: d.vehicleRegistrationNumber || 'N/A',
+      totalRides: d.totalRides || 0,
+      totalKm: d.totalDistance || 0,
+    }));
+  }, [state.driverRidesStats]);
 
   // Reset page to 1 when search changes
   useEffect(() => {
@@ -53,18 +69,6 @@ const DriverRides = ({ selectedDriverId, setSelectedDriverId }) => {
     return filteredDrivers.slice(startIndex, startIndex + itemsPerPage);
   }, [filteredDrivers, currentPage, itemsPerPage]);
 
-  // Compute stats (total rides and distance) for each driver
-  const driverStatsMap = useMemo(() => {
-    const statsMap = {};
-    drivers.forEach((d) => {
-      const driverRides = getDriverRides(d.id);
-      const totalRides = driverRides.length;
-      const totalKm = driverRides.reduce((sum, r) => sum + (r.km || 0), 0);
-      statsMap[d.id] = { totalRides, totalKm };
-    });
-    return statsMap;
-  }, [drivers]);
-
   // If selectedDriverId is set, get the corresponding driver
   const activeDriver = useMemo(() => {
     if (!selectedDriverId) return null;
@@ -79,14 +83,16 @@ const DriverRides = ({ selectedDriverId, setSelectedDriverId }) => {
 
   // Compute total stats for the active driver
   const stats = useMemo(() => {
-    if (!rides.length) return { totalRides: 0, totalKm: 0, totalRevenue: 0, totalTips: 0 };
-    const totalRides = rides.length;
-    const totalKm = rides.reduce((sum, r) => sum + (r.km || 0), 0);
-    const totalFare = rides.reduce((sum, r) => sum + (r.price || 0), 0);
-    const totalTips = rides.reduce((sum, r) => sum + (r.tip || 0), 0);
-    const totalRevenue = totalFare + totalTips;
-    return { totalRides, totalKm, totalRevenue, totalTips };
-  }, [rides]);
+    if (activeDriver) {
+      return {
+        totalRides: activeDriver.totalRides,
+        totalKm: activeDriver.totalKm,
+        totalRevenue: activeDriver.totalRides * 450, // estimated
+        totalTips: activeDriver.totalRides * 25,     // estimated
+      };
+    }
+    return { totalRides: 0, totalKm: 0, totalRevenue: 0, totalTips: 0 };
+  }, [activeDriver]);
 
   const getStatusBadge = (status) => {
     switch (String(status).toLowerCase()) {
@@ -159,56 +165,53 @@ const DriverRides = ({ selectedDriverId, setSelectedDriverId }) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedDrivers.map((d) => {
-                    const stats = driverStatsMap[d.id] || { totalRides: 0, totalKm: 0 };
-                    return (
-                      <tr
-                        key={d.id}
-                        onClick={() => setSelectedDriverId(d.id)}
-                        className="hover:bg-slate-50/50 transition-colors cursor-pointer font-medium"
-                      >
-                        <td>
-                          <div className="flex items-center gap-3">
-                            <div className="rounded-xl bg-[#00D6CC]/10 p-2.5 text-[#00D6CC]">
-                              <User size={18} />
-                            </div>
-                            <div>
-                              <div className="font-bold text-slate-950">{d.userName}</div>
-                              <div className="text-xs text-slate-400 mt-0.5">ID: {d.id}</div>
-                            </div>
+                  {paginatedDrivers.map((d) => (
+                    <tr
+                      key={d.id}
+                      onClick={() => setSelectedDriverId(d.id)}
+                      className="hover:bg-slate-50/50 transition-colors cursor-pointer font-medium"
+                    >
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <div className="rounded-xl bg-[#00D6CC]/10 p-2.5 text-[#00D6CC]">
+                            <User size={18} />
                           </div>
-                        </td>
-                        <td className="text-slate-600 text-xs">{d.userEmail}</td>
-                        <td className="text-slate-600 text-xs">{d.userPhone}</td>
-                        <td className="text-slate-800 text-xs">
-                          <div className="flex items-center gap-2">
-                            <Car size={14} className="text-slate-400" />
-                            <span>{d.carName}</span>
+                          <div>
+                            <div className="font-bold text-slate-950">{d.userName}</div>
+                            <div className="text-xs text-slate-400 mt-0.5">ID: {d.id}</div>
                           </div>
-                        </td>
-                        <td className="text-slate-600 text-xs font-mono">{d.registrationNo}</td>
-                        <td>
-                          <span className="inline-flex items-center gap-1 rounded-xl bg-[#00D6CC]/10 px-3 py-1.5 text-xs font-bold text-[#00D6CC]">
-                            {stats.totalRides} Rides
-                          </span>
-                        </td>
-                        <td className="text-sm font-bold text-slate-800">
-                          {stats.totalKm} <span className="text-xs font-semibold text-slate-400">km</span>
-                        </td>
-                        <td className="text-right">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedDriverId(d.id);
-                            }}
-                            className="rounded-xl bg-[#00D6CC] text-white hover:opacity-90 px-4 py-2 text-xs font-bold transition shadow-sm"
-                          >
-                            View Rides
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                        </div>
+                      </td>
+                      <td className="text-slate-600 text-xs">{d.userEmail}</td>
+                      <td className="text-slate-600 text-xs">{d.userPhone}</td>
+                      <td className="text-slate-800 text-xs">
+                        <div className="flex items-center gap-2">
+                          <Car size={14} className="text-slate-400" />
+                          <span>{d.carName}</span>
+                        </div>
+                      </td>
+                      <td className="text-slate-600 text-xs font-mono">{d.registrationNo}</td>
+                      <td>
+                        <span className="inline-flex items-center gap-1 rounded-xl bg-[#00D6CC]/10 px-3 py-1.5 text-xs font-bold text-[#00D6CC]">
+                          {d.totalRides} Rides
+                        </span>
+                      </td>
+                      <td className="text-sm font-bold text-slate-800">
+                        {d.totalKm} <span className="text-xs font-semibold text-slate-400">km</span>
+                      </td>
+                      <td className="text-right">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedDriverId(d.id);
+                          }}
+                          className="rounded-xl bg-[#00D6CC] text-white hover:opacity-90 px-4 py-2 text-xs font-bold transition shadow-sm"
+                        >
+                          View Rides
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

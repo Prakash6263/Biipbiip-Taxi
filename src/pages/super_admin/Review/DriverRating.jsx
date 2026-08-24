@@ -21,13 +21,20 @@ const StarRating = ({ value }) => (
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const DriverRating = () => {
-  const { state, deleteDriverRating } = useApp();
+  const { state, currentUser, syncDriverRatings, deleteDriverRating } = useApp();
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const itemsPerPage = 10;
 
   const ratings = state.driverRatings || [];
+
+  useEffect(() => {
+    if (currentUser && currentUser.token) {
+      syncDriverRatings(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
 
   useEffect(() => { setCurrentPage(1); }, [search]);
 
@@ -64,7 +71,7 @@ const DriverRating = () => {
         <div className="card card-table p-2">
           {/* Toolbar */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 px-6 py-4">
-            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Display Driver Rating List</h3>
+            <div></div>
             <div className="relative w-full max-w-xs">
               <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
