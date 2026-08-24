@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { seedState } from '../data/mockData';
+import { loadState, saveState, uid } from '../utils/storage';
 import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdminApi, fetchAllDriversApi, updateDriverStatusApi, fetchAllCompaniesApi, updateCompanyStatusApi, fetchAllCompanyCarsApi, updateCompanyCarStatusApi, fetchDashboardStatsApi, fetchDriverRidesStatsApi, fetchDriverRatingsApi, deleteDriverRatingApi } from '../utils/api';
 
 const AppContext = createContext(null);
