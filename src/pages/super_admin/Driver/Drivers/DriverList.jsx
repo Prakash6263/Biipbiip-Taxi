@@ -6,11 +6,18 @@ import { formatDate } from '../../../../utils/storage';
 import { Search, User, Car, Phone, Mail, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const DriverList = ({ onShowDetail, onShowRides }) => {
-  const { state } = useApp();
+  const { state, currentUser, syncAllDrivers } = useApp();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
+
+  useEffect(() => {
+    if (currentUser && currentUser.token) {
+      syncAllDrivers(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
 
   // Reset page to 1 when search or filter changes
   useEffect(() => {
