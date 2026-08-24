@@ -157,7 +157,7 @@ const CompanyCarVerification = ({ onShowDetail }) => {
                       <Badge status={car.status} />
                     </td>
                     <td className="align-middle text-center">
-                      <div className="flex items-center justify-center gap-2">
+                      <div className="flex items-center justify-center gap-3.5">
                         <button
                           onClick={() => onShowDetail(car.id)}
                           className="p-2 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 rounded-xl transition"
@@ -165,29 +165,25 @@ const CompanyCarVerification = ({ onShowDetail }) => {
                         >
                           <Eye size={14} />
                         </button>
-                        {car.status === 'pending' ? (
-                          <>
-                            <button
-                              onClick={() => handleVerify(car.id)}
-                              className="rounded-xl bg-[#00D6CC] text-white px-3 py-1.5 text-xs font-bold shadow-sm transition hover:opacity-90 active:scale-95 border-0"
-                            >
-                              Verify
-                            </button>
-                            <button
-                              onClick={() => handleOpenReject(car.id)}
-                              className="rounded-xl border border-rose-200 bg-rose-50 text-rose-600 px-3 py-1.5 text-xs font-bold transition hover:bg-rose-100/60"
-                            >
-                              Reject
-                            </button>
-                          </>
-                        ) : car.status === 'verified' ? (
-                          <button
-                            onClick={() => handleVerify(car.id)}
-                            className="rounded-xl border border-rose-200 bg-rose-50 text-rose-600 px-3 py-1.5 text-xs font-bold transition hover:bg-rose-100/60"
+                        <label className="relative inline-flex items-center cursor-pointer select-none" title="Toggle Verification Status">
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={car.status === 'verified'}
+                            onChange={() => handleVerify(car.id)}
+                          />
+                          <div
+                            className={`w-11 h-6 rounded-full transition-colors duration-200 ease-in-out relative ${
+                              car.status === 'verified' ? 'bg-[#00D6CC]' : 'bg-slate-200'
+                            }`}
                           >
-                            Unverify
-                          </button>
-                        ) : null}
+                            <span
+                              className={`absolute top-[2px] left-[2px] w-5 h-5 bg-white rounded-full transition-transform duration-200 ease-in-out shadow-sm ${
+                                car.status === 'verified' ? 'translate-x-5' : 'translate-x-0'
+                              }`}
+                            />
+                          </div>
+                        </label>
                       </div>
                     </td>
                   </tr>

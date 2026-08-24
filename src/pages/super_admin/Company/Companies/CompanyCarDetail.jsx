@@ -199,31 +199,28 @@ const CompanyCarDetail = ({ carId, setActivePage, returnPage = 'company-car-veri
                 </p>
               </div>
             )}
-            {car.status === 'pending' ? (
-              <div className="mt-4 space-y-3">
-                <button
-                  onClick={handleVerify}
-                  className="w-full rounded-xl bg-emerald-500 text-white hover:bg-emerald-600 px-4 py-3 text-sm font-bold transition shadow-sm"
+            <div className="mt-4 flex items-center justify-between p-3.5 bg-slate-50/50 rounded-2xl border border-slate-100">
+              <span className="font-bold text-slate-700 text-sm">Verification Active</span>
+              <label className="relative inline-flex items-center cursor-pointer select-none" title="Toggle Verification Status">
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={car.status === 'verified'}
+                  onChange={handleVerify}
+                />
+                <div
+                  className={`w-11 h-6 rounded-full transition-colors duration-200 ease-in-out relative ${
+                    car.status === 'verified' ? 'bg-[#00D6CC]' : 'bg-slate-200'
+                  }`}
                 >
-                  Verify Car
-                </button>
-                <button
-                  onClick={() => setRejectModal({ open: true, reason: '' })}
-                  className="w-full rounded-xl bg-rose-500 text-white hover:bg-rose-600 px-4 py-3 text-sm font-bold transition shadow-sm"
-                >
-                  Reject Car
-                </button>
-              </div>
-            ) : car.status === 'verified' ? (
-              <div className="mt-4">
-                <button
-                  onClick={handleVerify}
-                  className="w-full rounded-xl bg-rose-500 text-white hover:bg-rose-600 px-4 py-3 text-sm font-bold transition shadow-sm"
-                >
-                  Unverify Car
-                </button>
-              </div>
-            ) : null}
+                  <span
+                    className={`absolute top-[2px] left-[2px] w-5 h-5 bg-white rounded-full transition-transform duration-200 ease-in-out shadow-sm ${
+                      car.status === 'verified' ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </div>
+              </label>
+            </div>
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">
