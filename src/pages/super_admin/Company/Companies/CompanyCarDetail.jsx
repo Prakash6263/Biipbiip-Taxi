@@ -199,7 +199,7 @@ const CompanyCarDetail = ({ carId, setActivePage, returnPage = 'company-car-veri
                 </p>
               </div>
             )}
-            {car.status === 'pending' && (
+            {car.status === 'pending' ? (
               <div className="mt-4 space-y-3">
                 <button
                   onClick={handleVerify}
@@ -214,7 +214,16 @@ const CompanyCarDetail = ({ carId, setActivePage, returnPage = 'company-car-veri
                   Reject Car
                 </button>
               </div>
-            )}
+            ) : car.status === 'verified' ? (
+              <div className="mt-4">
+                <button
+                  onClick={handleVerify}
+                  className="w-full rounded-xl bg-rose-500 text-white hover:bg-rose-600 px-4 py-3 text-sm font-bold transition shadow-sm"
+                >
+                  Unverify Car
+                </button>
+              </div>
+            ) : null}
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">

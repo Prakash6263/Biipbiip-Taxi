@@ -1081,42 +1081,36 @@ export const AppProvider = ({ children }) => {
 
   const verifyCompanyCar = async (carId) => {
     if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
-      const car = (state.allCompanyCars || []).find((c) => c.id === carId);
-      if (car && car.status !== 'verified') {
-        const apiResult = await updateCompanyCarStatusApi(carId, currentUser.token);
-        if (apiResult.success) {
-          await syncAllCompanyCars(currentUser.token);
-          return;
-        }
-        console.error('Failed to verify company car on backend:', apiResult.message);
+      const apiResult = await updateCompanyCarStatusApi(carId, currentUser.token);
+      if (apiResult.success) {
+        await syncAllCompanyCars(currentUser.token);
+        return;
       }
+      console.error('Failed to verify/toggle company car status on backend:', apiResult.message);
     }
 
     setState((prev) => ({
       ...prev,
       allCompanyCars: prev.allCompanyCars.map((car) =>
-        car.id === carId ? { ...car, status: 'verified', rejectionReason: '' } : car,
+        car.id === carId ? { ...car, status: car.status === 'verified' ? 'pending' : 'verified', rejectionReason: '' } : car,
       ),
     }));
   };
 
   const rejectCompanyCar = async (carId, reason) => {
     if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
-      const car = (state.allCompanyCars || []).find((c) => c.id === carId);
-      if (car && car.status === 'verified') {
-        const apiResult = await updateCompanyCarStatusApi(carId, currentUser.token);
-        if (apiResult.success) {
-          await syncAllCompanyCars(currentUser.token);
-          return;
-        }
-        console.error('Failed to reject company car on backend:', apiResult.message);
+      const apiResult = await updateCompanyCarStatusApi(carId, currentUser.token);
+      if (apiResult.success) {
+        await syncAllCompanyCars(currentUser.token);
+        return;
       }
+      console.error('Failed to reject/toggle company car status on backend:', apiResult.message);
     }
 
     setState((prev) => ({
       ...prev,
       allCompanyCars: prev.allCompanyCars.map((car) =>
-        car.id === carId ? { ...car, status: 'rejected', rejectionReason: reason || 'Documents not approved.' } : car,
+        car.id === carId ? { ...car, status: 'pending', rejectionReason: reason || 'Documents not approved.' } : car,
       ),
     }));
   };

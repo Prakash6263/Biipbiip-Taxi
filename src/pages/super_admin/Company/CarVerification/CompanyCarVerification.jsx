@@ -165,7 +165,7 @@ const CompanyCarVerification = ({ onShowDetail }) => {
                         >
                           <Eye size={14} />
                         </button>
-                        {car.status === 'pending' && (
+                        {car.status === 'pending' ? (
                           <>
                             <button
                               onClick={() => handleVerify(car.id)}
@@ -180,7 +180,14 @@ const CompanyCarVerification = ({ onShowDetail }) => {
                               Reject
                             </button>
                           </>
-                        )}
+                        ) : car.status === 'verified' ? (
+                          <button
+                            onClick={() => handleVerify(car.id)}
+                            className="rounded-xl border border-rose-200 bg-rose-50 text-rose-600 px-3 py-1.5 text-xs font-bold transition hover:bg-rose-100/60"
+                          >
+                            Unverify
+                          </button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>
