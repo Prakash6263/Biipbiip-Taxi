@@ -753,6 +753,40 @@ export const fetchSuperAdminRentalBookingsApi = async (token) => {
   }
 };
 
+export const fetchSuperAdminTaxiBookingsApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/super-admin/taxi-bookings`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching taxi bookings failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      taxiBookings: resJson.data?.taxiBookings || [],
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchSuperAdminTaxiBookingsApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during fetching taxi bookings.',
+    };
+  }
+};
+
+
 
 
 

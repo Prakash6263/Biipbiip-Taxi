@@ -1,37 +1,31 @@
 import { useState, useMemo, useEffect } from 'react';
-import Badge from '../../../../components/Badge';
 import EmptyState from '../../../../components/EmptyState';
 import { useApp } from '../../../../context/AppContext';
 import { formatDate, currency } from '../../../../utils/storage';
 import { Search, Car, Phone, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const TaxiBookings = () => {
-  const { state } = useApp();
+  const { state, currentUser, syncAllTaxiBookings } = useApp();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
+
+  useEffect(() => {
+    if (currentUser && currentUser.token) {
+      syncAllTaxiBookings(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
 
   // Reset page to 1 when search or filter changes
   useEffect(() => {
     setCurrentPage(1);
   }, [search, filter]);
 
-  // Demo data
-  const demoTaxiBookings = [
-    { id: 'TXB001', customerName: 'Rahul Sharma', customerPhone: '+91 98765 43210', driverName: 'Rajesh Kumar', driverPhone: '+91 87654 32101', carName: 'Maruti Swift', carNumber: 'DL 01 AB 1234', pickup: 'Connaught Place, Delhi', drop: 'Indira Gandhi International Airport', fare: 450, status: 'completed', createdAt: '2025-01-15T08:30:00Z' },
-    { id: 'TXB002', customerName: 'Priya Patel', customerPhone: '+91 98765 43211', driverName: 'Suresh Yadav', driverPhone: '+91 87654 32102', carName: 'Honda City', carNumber: 'UP 14 CD 5678', pickup: 'Sector 62, Noida', drop: 'Rajiv Chowk Metro Station', fare: 320, status: 'active', createdAt: '2025-01-16T10:15:00Z' },
-    { id: 'TXB003', customerName: 'Amit Kumar', customerPhone: '+91 98765 43212', driverName: 'Pending Assignment', driverPhone: '—', carName: '—', carNumber: '—', pickup: 'DLF Cyber City, Gurgaon', drop: 'Saket Select City Walk', fare: 280, status: 'pending', createdAt: '2025-01-16T14:45:00Z' },
-    { id: 'TXB004', customerName: 'Sneha Reddy', customerPhone: '+91 98765 43213', driverName: 'Manoj Singh', driverPhone: '+91 87654 32103', carName: 'Hyundai i20', carNumber: 'DL 02 EF 9012', pickup: 'Nehru Place, Delhi', drop: 'Greater Kailash I', fare: 180, status: 'completed', createdAt: '2025-01-14T09:20:00Z' },
-    { id: 'TXB005', customerName: 'Vikram Singh', customerPhone: '+91 98765 43214', driverName: 'Cancelled', driverPhone: '—', carName: '—', carNumber: '—', pickup: 'Vasant Kunj, Delhi', drop: 'Dhaula Kuan', fare: 350, status: 'cancelled', createdAt: '2025-01-13T16:00:00Z' },
-    { id: 'TXB006', customerName: 'Anjali Mehta', customerPhone: '+91 98765 43215', driverName: 'Pending Assignment', driverPhone: '—', carName: '—', carNumber: '—', pickup: 'Karol Bagh, Delhi', drop: 'New Delhi Railway Station', fare: 150, status: 'pending', createdAt: '2025-01-17T07:30:00Z' },
-    { id: 'TXB007', customerName: 'Rajesh Gupta', customerPhone: '+91 98765 43216', driverName: 'Vijay Verma', driverPhone: '+91 87654 32104', carName: 'Tata Nexon', carNumber: 'HR 26 GH 3456', pickup: 'Lajpat Nagar, Delhi', drop: 'Sarojini Nagar Market', fare: 120, status: 'completed', createdAt: '2025-01-12T11:45:00Z' },
-  ];
-
-  const taxiBookings = useMemo(
-    () => state.taxiBookings && state.taxiBookings.length > 0 ? state.taxiBookings : demoTaxiBookings,
-    [state.taxiBookings]
-  );
+  const taxiBookings = useMemo(() => {
+    return state.taxiBookings || [];
+  }, [state.taxiBookings]);
 
   const filteredTaxi = useMemo(() => {
     return taxiBookings.filter((t) => {
@@ -40,12 +34,12 @@ const TaxiBookings = () => {
         t.customerName?.toLowerCase().includes(search.toLowerCase()) ||
         t.customerPhone?.toLowerCase().includes(search.toLowerCase()) ||
         t.driverName?.toLowerCase().includes(search.toLowerCase()) ||
-        t.driverPhone?.toLowerCase().includes(search.toLowerCase()) ||
         t.carName?.toLowerCase().includes(search.toLowerCase()) ||
         t.carNumber?.toLowerCase().includes(search.toLowerCase()) ||
         t.pickup?.toLowerCase().includes(search.toLowerCase()) ||
-        t.drop?.toLowerCase().includes(search.toLowerCase());
-      const matchesFilter = filter === 'all' ? true : t.status === filter;
+        t.dropPoint?.toLowerCase().includes(search.toLowerCase());
+
+      const matchesFilter = filter === 'all' ? true : t.status.toLowerCase() === filter.toLowerCase();
       return matchesSearch && matchesFilter;
     });
   }, [taxiBookings, search, filter]);
@@ -121,8 +115,8 @@ const TaxiBookings = () => {
                   <tr key={t.id} className="hover:bg-slate-50/40 transition-colors">
                     {/* Booking ID */}
                     <td>
-                      <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded px-2 py-0.5">
-                        {t.id}
+                      <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded px-2 py-0.5" title={t.id}>
+                        {t.id ? `${t.id.slice(0, 8)}...` : '—'}
                       </span>
                     </td>
 
@@ -140,7 +134,7 @@ const TaxiBookings = () => {
                     </td>
 
                     {/* Customer Phone */}
-                    <td className="text-slate-600 text-xs">{t.customerPhone}</td>
+                    <td className="text-slate-600 text-xs">{t.phone}</td>
 
                     {/* Driver Name */}
                     <td className="text-slate-800 font-semibold text-sm">{t.driverName || '—'}</td>
@@ -149,13 +143,13 @@ const TaxiBookings = () => {
                     <td className="text-slate-600 text-xs">{t.carName || '—'}</td>
 
                     {/* Car No */}
-                    <td className="text-slate-600 font-mono text-xs">{t.carNumber || '—'}</td>
+                    <td className="text-slate-600 font-mono text-xs">{t.carNo || '—'}</td>
 
                     {/* Pickup */}
                     <td className="text-xs text-slate-700 max-w-[200px] truncate" title={t.pickup}>{t.pickup}</td>
 
                     {/* Drop */}
-                    <td className="text-xs text-slate-700 max-w-[200px] truncate" title={t.drop}>{t.drop}</td>
+                    <td className="text-xs text-slate-700 max-w-[200px] truncate" title={t.dropPoint}>{t.dropPoint}</td>
 
                     {/* Fare */}
                     <td className="font-extrabold text-slate-900 text-base">{currency(t.fare || 0)}</td>
@@ -163,11 +157,11 @@ const TaxiBookings = () => {
                     {/* Status */}
                     <td className="text-center">
                       <span
-                        className="inline-flex items-center justify-center rounded-full border px-4 py-1 text-xs font-bold capitalize"
+                        className="inline-flex items-center justify-center rounded-full border px-4 py-1 text-xs font-bold uppercase"
                         style={
-                          t.status === 'completed' || t.status === 'active'
+                          t.status.toLowerCase() === 'completed' || t.status.toLowerCase() === 'active'
                             ? { color: '#10b981', borderColor: '#d1fae5', backgroundColor: '#f0fdf4' }
-                            : t.status === 'pending'
+                            : t.status.toLowerCase() === 'pending'
                             ? { color: '#f59e0b', borderColor: '#fef3c7', backgroundColor: '#fffbeb' }
                             : { color: '#ef4444', borderColor: '#fee2e2', backgroundColor: '#fef2f2' }
                         }
@@ -231,7 +225,7 @@ const TaxiBookings = () => {
           )}
         </div>
       ) : (
-        <EmptyState title="No taxi bookings" message="Taxi booking data is not available yet." />
+        <EmptyState title="No taxi bookings found" message="No taxi bookings match the search criteria." />
       )}
     </div>
   );

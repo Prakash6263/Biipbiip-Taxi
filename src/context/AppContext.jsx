@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { seedState } from '../data/mockData';
 import { loadState, saveState, uid } from '../utils/storage';
-import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdminApi, fetchAllDriversApi, updateDriverStatusApi, fetchAllCompaniesApi, updateCompanyStatusApi, fetchAllCompanyCarsApi, updateCompanyCarStatusApi, fetchDashboardStatsApi, fetchDriverRidesStatsApi, fetchDriverRatingsApi, deleteDriverRatingApi, fetchAllUsersApi, fetchSuperAdminRentalBookingsApi } from '../utils/api';
+import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdminApi, fetchAllDriversApi, updateDriverStatusApi, fetchAllCompaniesApi, updateCompanyStatusApi, fetchAllCompanyCarsApi, updateCompanyCarStatusApi, fetchDashboardStatsApi, fetchDriverRidesStatsApi, fetchDriverRatingsApi, deleteDriverRatingApi, fetchAllUsersApi, fetchSuperAdminRentalBookingsApi, fetchSuperAdminTaxiBookingsApi } from '../utils/api';
 
 const AppContext = createContext(null);
 
@@ -77,6 +77,7 @@ const initialState = () => {
       supportTickets: defaultSupportTickets,
       users: [],
       rentalBookings: [],
+      taxiBookings: [],
     };
   }
   return {
@@ -93,6 +94,7 @@ const initialState = () => {
     supportTickets: loaded.supportTickets || defaultSupportTickets,
     users: loaded.users || [],
     rentalBookings: loaded.rentalBookings || [],
+    taxiBookings: loaded.taxiBookings || [],
   };
 };
 
@@ -1173,6 +1175,34 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
+  const syncAllTaxiBookings = async (token) => {
+    const apiResult = await fetchSuperAdminTaxiBookingsApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync taxi bookings from backend:', apiResult.message);
+      return;
+    }
+
+    const backendBookings = apiResult.taxiBookings || [];
+    const formattedBookings = backendBookings.map((b) => ({
+      id: b.bookingId || b._id,
+      customerName: b.customerName || 'N/A',
+      phone: b.phone || 'N/A',
+      driverName: b.driverName || 'N/A',
+      carName: b.carName || 'N/A',
+      carNo: b.carNo || 'N/A',
+      pickup: b.pickup || 'N/A',
+      dropPoint: b.dropPoint || 'N/A',
+      fare: b.fare || 0,
+      status: b.status || 'PENDING',
+      createdAt: b.createdAt || new Date().toISOString(),
+    }));
+
+    setState((prev) => ({
+      ...prev,
+      taxiBookings: formattedBookings,
+    }));
+  };
+
   const deleteDriverRating = async (id) => {
     if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
       const apiResult = await deleteDriverRatingApi(id, currentUser.token);
@@ -1362,6 +1392,7 @@ export const AppProvider = ({ children }) => {
       syncDashboardStats,
       syncAllUsers,
       syncAllRentalBookings,
+      syncAllTaxiBookings,
     }),
     [state, currentUser],
   );
