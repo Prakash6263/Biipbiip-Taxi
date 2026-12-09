@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '../../../context/AppContext';
 import Badge from '../../../components/Badge';
 import EmptyState from '../../../components/EmptyState';
@@ -19,9 +19,15 @@ import {
 } from 'lucide-react';
 
 const Coupons = ({ setActivePage }) => {
-  const { state, deleteCoupon, toggleCouponStatus } = useApp();
+  const { state, deleteCoupon, toggleCouponStatus, syncAllCoupons, currentUser } = useApp();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  useEffect(() => {
+    if (currentUser && currentUser.token) {
+      syncAllCoupons(currentUser.token);
+    }
+  }, [currentUser]);
 
   // Extract coupons list from global state
   const coupons = state.coupons || [];
@@ -188,7 +194,6 @@ const Coupons = ({ setActivePage }) => {
                           </div>
                           <div>
                             <div className="font-bold text-slate-900 text-sm">{coupon.code}</div>
-                            <div className="text-xs text-slate-400 mt-0.5">ID: {coupon.id}</div>
                           </div>
                         </div>
                       </td>
@@ -230,21 +235,30 @@ const Coupons = ({ setActivePage }) => {
 
                       {/* Actions */}
                       <td className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {!isExpired && (
-                            <button
-                              onClick={() => toggleCouponStatus(coupon.id)}
-                              className={`rounded-full px-4 py-2 text-xs font-bold transition shadow-sm ${
-                                coupon.status === 'active'
-                                  ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
-                                  : 'text-white hover:opacity-90'
+                        <div className="flex items-center justify-end gap-4">
+                          <label
+                            className={`inline-flex items-center ${isExpired ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                            title={isExpired ? 'Coupon is expired' : (coupon.status === 'active' ? 'Deactivate Coupon' : 'Activate Coupon')}
+                          >
+                            <input
+                              type="checkbox"
+                              className="sr-only"
+                              checked={coupon.status === 'active'}
+                              disabled={isExpired}
+                              onChange={() => !isExpired && toggleCouponStatus(coupon.id)}
+                            />
+                            <div
+                              className={`w-11 h-6 rounded-full transition-colors duration-200 ease-in-out relative ${
+                                coupon.status === 'active' ? 'bg-[#00D6CC]' : 'bg-slate-200 dark:bg-slate-700'
                               }`}
-                              style={coupon.status !== 'active' ? { backgroundColor: '#00D6CC', boxShadow: '0 2px 6px rgba(0, 214, 204, 0.2)' } : {}}
-                              type="button"
                             >
-                              {coupon.status === 'active' ? 'Deactivate' : 'Activate'}
-                            </button>
-                          )}
+                              <span
+                                className={`absolute top-[2px] left-[2px] w-5 h-5 bg-white rounded-full transition-transform duration-200 ease-in-out shadow-sm ${
+                                  coupon.status === 'active' ? 'translate-x-5' : 'translate-x-0'
+                                }`}
+                              />
+                            </div>
+                          </label>
                           <button
                             onClick={() => deleteCoupon(coupon.id)}
                             className="rounded-full bg-rose-50 text-rose-600 hover:bg-rose-500 hover:text-white px-4 py-2 text-xs font-bold transition border border-rose-200"

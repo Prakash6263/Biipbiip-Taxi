@@ -135,14 +135,26 @@ const CompanyCarVerification = ({ onShowDetail }) => {
                   <tr key={car.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="align-middle">
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-16 bg-slate-100 rounded-lg overflow-hidden shrink-0">
+                        <div className="h-10 w-16 bg-slate-100 rounded-lg overflow-hidden shrink-0 flex items-center justify-center text-slate-300">
                           {car.image ? (
-                            <img src={car.image} alt={car.name} className="h-full w-full object-cover" />
-                          ) : (
-                            <div className="h-full w-full flex items-center justify-center text-slate-300">
-                              <CarIcon size={20} />
-                            </div>
-                          )}
+                            <img
+                              src={car.image}
+                              alt={car.name}
+                              className="h-full w-full object-cover"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                                if (e.currentTarget.nextElementSibling) {
+                                  e.currentTarget.nextElementSibling.style.display = 'flex';
+                                }
+                              }}
+                            />
+                          ) : null}
+                          <div
+                            className="h-full w-full items-center justify-center text-slate-300"
+                            style={{ display: car.image ? 'none' : 'flex' }}
+                          >
+                            <CarIcon size={20} />
+                          </div>
                         </div>
                         <div>
                           <p className="font-bold text-slate-900">{car.brand} {car.model}</p>

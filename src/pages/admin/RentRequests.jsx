@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { UploadCloud, ChevronDown, ChevronUp } from 'lucide-react';
 import Badge from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
@@ -7,7 +7,15 @@ import { useApp } from '../../context/AppContext';
 import { currency, formatDate, readFileAsDataUrl } from '../../utils/storage';
 
 const RentRequests = () => {
-  const { state, currentUser, uploadUserDocuments, approveRentalRequest, rejectRentalRequest, markReturned } = useApp();
+  const { state, currentUser, syncCompanyRentalBookings, uploadUserDocuments, approveRentalRequest, rejectRentalRequest, markReturned } = useApp();
+
+  useEffect(() => {
+    if (currentUser?.token && currentUser?.role === 'admin') {
+      syncCompanyRentalBookings(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
+
   const company = state.companies.find((item) => item.id === currentUser?.companyId);
   const requests = state.rentalRequests.filter((request) => request.companyId === company?.id);
   const [docs, setDocs] = useState({});
@@ -72,7 +80,7 @@ const RentRequests = () => {
                 {filteredRequests.map((request) => {
                   const car = state.cars.find((item) => item.id === request.carId);
                   const days = Math.max(1, Math.ceil((new Date(request.returnDate) - new Date(request.pickupDate)) / 86400000));
-                  const amount = Number(car?.pricePerDay || 0) * days;
+                  const amount = request.totalAmount ? Number(request.totalAmount) : Number(car?.pricePerDay || 0) * days;
                   const isExpanded = expandedRequestId === request.id;
 
                   return (
@@ -84,7 +92,7 @@ const RentRequests = () => {
                           <div className="text-xs text-slate-400">{request.customerPhone}</div>
                         </td>
                         <td>
-                          <span className="font-semibold text-slate-800">{car?.name || 'Deleted car'}</span>
+                          <span className="font-semibold text-slate-800">{request.carName || car?.name || 'Deleted car'}</span>
                         </td>
                         <td>
                           <div className="font-semibold text-slate-800">{days} {days === 1 ? 'day' : 'days'}</div>
@@ -167,7 +175,7 @@ const RentRequests = () => {
                               <div className="flex flex-wrap gap-2 pt-2">
                                 <button
                                   onClick={() => approveRentalRequest(request.id)}
-                                  disabled={request.status !== 'pending' || !request.userDocuments?.length}
+                                  disabled={request.status !== 'pending' || (!currentUser?.token && !request.userDocuments?.length)}
                                   className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 transition"
                                 >
                                   Approve &amp; Rent Car

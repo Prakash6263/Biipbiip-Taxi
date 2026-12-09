@@ -29,7 +29,7 @@ const CreateCoupon = ({ setActivePage }) => {
   const coupons = state.coupons || [];
 
   // Submit Handler
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSuccessMsg('');
     setErrorMsg('');
@@ -77,7 +77,7 @@ const CreateCoupon = ({ setActivePage }) => {
       status: new Date(expiryDate) < new Date() ? 'expired' : 'active',
     };
 
-    const res = createCoupon(couponData);
+    const res = await createCoupon(couponData);
     if (res.ok) {
       setSuccessMsg(`Coupon "${couponData.code}" created successfully! Redirecting...`);
 
@@ -86,7 +86,7 @@ const CreateCoupon = ({ setActivePage }) => {
         setActivePage('coupons');
       }, 1500);
     } else {
-      setErrorMsg('Something went wrong while creating the coupon.');
+      setErrorMsg(res.message || 'Something went wrong while creating the coupon.');
     }
   };
 

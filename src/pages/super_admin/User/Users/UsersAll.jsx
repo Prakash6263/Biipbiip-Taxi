@@ -138,8 +138,7 @@ const UsersAll = () => {
                       {(u.roles || []).map((r, idx) => (
                         <span
                           key={idx}
-                          className="inline-flex items-center justify-center rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider mx-0.5"
-                          style={{ color: '#031E3C', borderColor: 'rgba(3, 30, 60, 0.2)', backgroundColor: 'rgba(3, 30, 60, 0.04)' }}
+                          className="inline-flex items-center justify-center rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider mx-0.5 role-badge"
                         >
                           {r}
                         </span>

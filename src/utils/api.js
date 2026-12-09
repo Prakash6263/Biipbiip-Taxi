@@ -699,6 +699,10 @@ export const fetchAllUsersApi = async (token) => {
 
     const resJson = await response.json();
 
+    if (resJson.statusCode === 404 || (resJson.message && resJson.message.toLowerCase().includes('not found'))) {
+      return { success: true, users: [], message: resJson.message };
+    }
+
     if (!response.ok || !resJson.success) {
       return {
         success: false,
@@ -785,6 +789,627 @@ export const fetchSuperAdminTaxiBookingsApi = async (token) => {
     };
   }
 };
+
+export const fetchAllCouponsApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/coupon/all`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching coupons failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      coupons: resJson.data?.coupons || [],
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchAllCouponsApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during fetching coupons.',
+    };
+  }
+};
+
+export const createCouponApi = async (couponData, token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/coupon/create`, {
+      method: 'POST',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(couponData),
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Creating coupon failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      coupon: resJson.data,
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in createCouponApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during creating coupon.',
+    };
+  }
+};
+
+export const toggleCouponStatusApi = async (couponId, token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/coupon/${couponId}/status`, {
+      method: 'PATCH',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Toggling coupon status failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in toggleCouponStatusApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during toggling coupon status.',
+    };
+  }
+};
+
+export const deleteCouponApi = async (couponId, token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/coupon/${couponId}`, {
+      method: 'DELETE',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Deleting coupon failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in deleteCouponApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during deleting coupon.',
+    };
+  }
+};
+
+export const fetchCouponStatsApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/coupon/stats`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const resJson = await response.json();
+
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching coupon stats failed from server',
+      };
+    }
+
+    return {
+      success: true,
+      stats: resJson.data?.stats,
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchCouponStatsApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during fetching coupon stats.',
+    };
+  }
+};
+
+// ==========================================
+// COMPANY PROFILE & RENTAL BOOKING APIs
+// ==========================================
+
+export const fetchMyCompanyApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/company/my`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching company profile failed from server',
+      };
+    }
+    return {
+      success: true,
+      companyData: resJson.data?.companyData || resJson.data,
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchMyCompanyApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during fetching company profile.',
+    };
+  }
+};
+
+export const fetchCompanyRentalBookingsApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/car-rental/company/bookings`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const resJson = await response.json();
+    if (resJson.statusCode === 404 || (resJson.message && resJson.message.toLowerCase().includes('not found'))) {
+      return { success: true, bookings: [], message: resJson.message };
+    }
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching company rental bookings failed from server',
+      };
+    }
+    const bookings = Array.isArray(resJson.data)
+      ? resJson.data
+      : (resJson.data?.bookings || resJson.data?.rentalBookings || []);
+    return {
+      success: true,
+      bookings,
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchCompanyRentalBookingsApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during fetching company rental bookings.',
+    };
+  }
+};
+
+export const updateCompanyRentalBookingStatusApi = async (token, { bookingId, status, rejectionReason }) => {
+  try {
+    const payload = { bookingId, status };
+    if (rejectionReason) payload.rejectionReason = rejectionReason;
+    const response = await fetch(`${API_BASE_URL}/car-rental/company/bookings/status`, {
+      method: 'PATCH',
+      headers: {
+        'accept': '*/*',
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Updating booking status failed from server',
+      };
+    }
+    return {
+      success: true,
+      booking: resJson.data,
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in updateCompanyRentalBookingStatusApi:', error);
+    return {
+      success: false,
+      message: error.message || 'Network error occurred during updating booking status.',
+    };
+  }
+};
+
+// ==========================================
+// SUPER ADMIN RIDE TYPE APIs
+// ==========================================
+
+export const fetchRideTypesApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/ride-type`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      },
+    });
+    const resJson = await response.json();
+    if (resJson.statusCode === 404 || (resJson.message && resJson.message.toLowerCase().includes('not found'))) {
+      return { success: true, rideTypes: [], message: resJson.message };
+    }
+    if (!response.ok || !resJson.success) {
+      return {
+        success: false,
+        message: resJson.message || 'Fetching ride types failed from server',
+      };
+    }
+    const rideTypes = Array.isArray(resJson.data) ? resJson.data : (resJson.data?.rideTypes || []);
+    return { success: true, rideTypes, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in fetchRideTypesApi:', error);
+    return { success: false, message: error.message || 'Network error fetching ride types.' };
+  }
+};
+
+export const createRideTypeApi = async (token, data) => {
+  try {
+    const formData = new FormData();
+    formData.append('title', data.title);
+    formData.append('baseFare', String(data.baseFare));
+    formData.append('perKmCharge', String(data.perKmCharge));
+    formData.append('perMinuteCharge', String(data.perMinuteCharge));
+    formData.append('minimumFare', String(data.minimumFare));
+    formData.append('seats', String(data.seats));
+    if (data.image instanceof File) {
+      formData.append('image', data.image);
+    }
+
+    const response = await fetch(`${API_BASE_URL}/ride-type/add`, {
+      method: 'POST',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Creating ride type failed' };
+    }
+    return { success: true, rideType: resJson.data, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in createRideTypeApi:', error);
+    return { success: false, message: error.message || 'Network error creating ride type.' };
+  }
+};
+
+export const updateRideTypeApi = async (token, id, data) => {
+  try {
+    const formData = new FormData();
+    if (data.title !== undefined) formData.append('title', data.title);
+    if (data.baseFare !== undefined) formData.append('baseFare', String(data.baseFare));
+    if (data.perKmCharge !== undefined) formData.append('perKmCharge', String(data.perKmCharge));
+    if (data.perMinuteCharge !== undefined) formData.append('perMinuteCharge', String(data.perMinuteCharge));
+    if (data.minimumFare !== undefined) formData.append('minimumFare', String(data.minimumFare));
+    if (data.seats !== undefined) formData.append('seats', String(data.seats));
+    if (data.image instanceof File) {
+      formData.append('image', data.image);
+    }
+
+    const response = await fetch(`${API_BASE_URL}/ride-type/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Updating ride type failed' };
+    }
+    return { success: true, rideType: resJson.data, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in updateRideTypeApi:', error);
+    return { success: false, message: error.message || 'Network error updating ride type.' };
+  }
+};
+
+export const deleteRideTypeApi = async (token, id) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/ride-type/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Deleting ride type failed' };
+    }
+    return { success: true, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in deleteRideTypeApi:', error);
+    return { success: false, message: error.message || 'Network error deleting ride type.' };
+  }
+};
+
+// ==========================================
+// SUPER ADMIN FAQ APIs
+// ==========================================
+
+export const fetchFaqsApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/faq`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      },
+    });
+    const resJson = await response.json();
+    if (resJson.statusCode === 404 || (resJson.message && resJson.message.toLowerCase().includes('not found'))) {
+      return { success: true, faqs: [], message: resJson.message };
+    }
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Fetching FAQs failed' };
+    }
+    const faqs = Array.isArray(resJson.data) ? resJson.data : (resJson.data?.faqs || []);
+    return { success: true, faqs, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in fetchFaqsApi:', error);
+    return { success: false, message: error.message || 'Network error fetching FAQs.' };
+  }
+};
+
+export const createFaqApi = async (token, { question, answer }) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/faq/add`, {
+      method: 'POST',
+      headers: {
+        'accept': '*/*',
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify({ question, answer }),
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Creating FAQ failed' };
+    }
+    return { success: true, faq: resJson.data, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in createFaqApi:', error);
+    return { success: false, message: error.message || 'Network error creating FAQ.' };
+  }
+};
+
+export const updateFaqApi = async (token, id, { question, answer }) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/faq/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'accept': '*/*',
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify({ question, answer }),
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Updating FAQ failed' };
+    }
+    return { success: true, faq: resJson.data, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in updateFaqApi:', error);
+    return { success: false, message: error.message || 'Network error updating FAQ.' };
+  }
+};
+
+export const deleteFaqApi = async (token, id) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/faq/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Deleting FAQ failed' };
+    }
+    return { success: true, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in deleteFaqApi:', error);
+    return { success: false, message: error.message || 'Network error deleting FAQ.' };
+  }
+};
+
+// ==========================================
+// SUPER ADMIN SUPPORT APIs
+// ==========================================
+
+export const fetchAllSupportApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/support/all`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const resJson = await response.json();
+    if (resJson.statusCode === 404 || (resJson.message && resJson.message.toLowerCase().includes('not found'))) {
+      return { success: true, supportRequests: [], message: resJson.message };
+    }
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Fetching support requests failed' };
+    }
+    const supportRequests = Array.isArray(resJson.data)
+      ? resJson.data
+      : (resJson.data?.supportRequests || resJson.data?.supports || []);
+    return { success: true, supportRequests, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in fetchAllSupportApi:', error);
+    return { success: false, message: error.message || 'Network error fetching support requests.' };
+  }
+};
+
+export const updateSupportStatusApi = async (token, id, status) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/support/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'accept': '*/*',
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status }),
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Updating support status failed' };
+    }
+    return { success: true, supportRequest: resJson.data, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in updateSupportStatusApi:', error);
+    return { success: false, message: error.message || 'Network error updating support status.' };
+  }
+};
+
+// ==========================================
+// SUPER ADMIN PARCEL APIs
+// ==========================================
+
+export const fetchSuperAdminParcelBookingsApi = async (token, status = '') => {
+  try {
+    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    const response = await fetch(`${API_BASE_URL}/super-admin/parcel-bookings${query}`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const resJson = await response.json();
+    if (resJson.statusCode === 404 || (resJson.message && resJson.message.toLowerCase().includes('not found'))) {
+      return { success: true, parcelBookings: [], message: resJson.message };
+    }
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Fetching parcel bookings failed' };
+    }
+    return {
+      success: true,
+      parcelBookings: resJson.data?.parcelBookings || (Array.isArray(resJson.data) ? resJson.data : []),
+      message: resJson.message,
+    };
+  } catch (error) {
+    console.error('API Error in fetchSuperAdminParcelBookingsApi:', error);
+    return { success: false, message: error.message || 'Network error fetching parcel bookings.' };
+  }
+};
+
+export const fetchSuperAdminParcelStatsApi = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/super-admin/parcel-stats`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Fetching parcel stats failed' };
+    }
+    return { success: true, stats: resJson.data || {}, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in fetchSuperAdminParcelStatsApi:', error);
+    return { success: false, message: error.message || 'Network error fetching parcel stats.' };
+  }
+};
+
+export const fetchSuperAdminParcelByIdApi = async (token, id) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/super-admin/parcel/${id}`, {
+      method: 'GET',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Fetching parcel detail failed' };
+    }
+    return { success: true, parcel: resJson.data?.parcel || resJson.data, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in fetchSuperAdminParcelByIdApi:', error);
+    return { success: false, message: error.message || 'Network error fetching parcel detail.' };
+  }
+};
+
+export const cancelSuperAdminParcelApi = async (token, id) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/super-admin/parcel/${id}/cancel`, {
+      method: 'PATCH',
+      headers: {
+        'accept': '*/*',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const resJson = await response.json();
+    if (!response.ok || !resJson.success) {
+      return { success: false, message: resJson.message || 'Cancelling parcel failed' };
+    }
+    return { success: true, parcel: resJson.data, message: resJson.message };
+  } catch (error) {
+    console.error('API Error in cancelSuperAdminParcelApi:', error);
+    return { success: false, message: error.message || 'Network error cancelling parcel.' };
+  }
+};
+
 
 
 

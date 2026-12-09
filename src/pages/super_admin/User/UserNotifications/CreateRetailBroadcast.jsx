@@ -51,15 +51,6 @@ const CreateRetailBroadcast = ({ setActivePage, selectedNotificationId }) => {
     }
   });
 
-  // Add dummy default users if empty to ensure the admin has choices
-  if (uniqueCustomers.length === 0) {
-    uniqueCustomers.push(
-      { id: 'usr_mock_1', name: 'Neha Gupta', email: 'neha@example.com', phone: '+91 91234 56789' },
-      { id: 'usr_mock_2', name: 'Amit Singh', email: 'amit.singh@demo.com', phone: '+91 98888 77777' },
-      { id: 'usr_mock_3', name: 'Priya Nair', email: 'priya@nair.com', phone: '+91 80123 45678' }
-    );
-  }
-
   // Handle initialization/editing state
   useEffect(() => {
     if (selectedNotificationId) {

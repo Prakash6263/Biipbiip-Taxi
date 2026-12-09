@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { 
   Building2, Car, ClipboardList, Home, LogOut, Menu, ShieldCheck, 
   X, ChevronDown, ChevronUp, Users, User, Bell, Ticket, 
-  TrendingUp, Wrench, Search, Sun, Moon, Star, XCircle, Headphones
+  TrendingUp, Wrench, Search, Sun, Moon, Star, XCircle, Headphones, HelpCircle, Tag
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -37,6 +37,7 @@ const navConfig = {
         { key: 'users-all', label: 'Users All' },
         { key: 'rental-bookings', label: 'Rental Booking' },
         { key: 'taxi-bookings', label: 'Taxi Booking' },
+        { key: 'parcel-bookings', label: 'Parcel Booking' },
       ],
     },
     {
@@ -87,6 +88,8 @@ const navConfig = {
         { key: 'display-cancel-reasons',  label: 'Display Cancel Reasons'  },
       ],
     },
+    { key: 'ride-types', label: 'Ride Types', icon: Tag },
+    { key: 'faqs', label: 'FAQs', icon: HelpCircle },
     { key: 'support-system', label: 'Support System', icon: Headphones },
   ],
   admin: [
@@ -94,6 +97,8 @@ const navConfig = {
     { key: 'cars', label: 'Cars', icon: Car },
     { key: 'requests', label: 'Rent Requests', icon: ClipboardList },
     { key: 'company-profile', label: 'Company Profile', icon: Building2 },
+    { key: 'ride-types', label: 'Ride Types', icon: Tag },
+    { key: 'faqs', label: 'FAQs', icon: HelpCircle },
     { key: 'support-system', label: 'Support System', icon: Headphones },
   ],
   public: [

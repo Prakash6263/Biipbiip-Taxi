@@ -13,30 +13,9 @@ import {
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
 
-const demoDriverReports = [
-  { id: 'DRV001', name: 'Rajesh Kumar',     phone: '+91 87654 32101', trips: 23, total: 18450, commission: 1845, payable: 16605 },
-  { id: 'DRV002', name: 'Suresh Yadav',     phone: '+91 87654 32102', trips: 14, total: 11200, commission: 1120, payable: 10080 },
-  { id: 'DRV003', name: 'Manoj Singh',      phone: '+91 87654 32103', trips: 20, total: 16000, commission:  160, payable: 15840 },
-  { id: 'DRV004', name: 'Vijay Verma',      phone: '+91 87654 32104', trips:  5, total:  4000, commission:  400, payable:  3600 },
-  { id: 'DRV005', name: 'Arun Tiwari',      phone: '+91 87654 32105', trips:  6, total:  4800, commission:  480, payable:  4320 },
-  { id: 'DRV006', name: 'Sanjay Patil',     phone: '+91 87654 32106', trips:  5, total:  4100, commission:   41, payable:  4059 },
-  { id: 'DRV007', name: 'Deepak Sharma',    phone: '+91 87654 32107', trips:  4, total:  3200, commission:  320, payable:  2880 },
-  { id: 'DRV008', name: 'Nitin Gupta',      phone: '+91 87654 32108', trips:  3, total:  2400, commission:    0, payable:  2400 },
-  { id: 'DRV009', name: 'Ramesh Rao',       phone: '+91 87654 32109', trips:  3, total:  2250, commission:  225, payable:  2025 },
-  { id: 'DRV010', name: 'Pradeep Nair',     phone: '+91 87654 32110', trips:  3, total:  2100, commission:  210, payable:  1890 },
-  { id: 'DRV011', name: 'Harish Patel',     phone: '+91 87654 32111', trips:  2, total:  1600, commission:  160, payable:  1440 },
-  { id: 'DRV012', name: 'Kiran Joshi',      phone: '+91 87654 32112', trips:  1, total:   800, commission:   80, payable:   720 },
-];
+const demoDriverReports = [];
 
-const demoCompanyReports = [
-  { id: 'COM001', name: 'Sharma Travels',       phone: '+91 98765 43210', trips: 42, total: 87500, commission: 4375, payable: 83125 },
-  { id: 'COM002', name: 'City Wheels Rental',   phone: '+91 99887 76655', trips: 31, total: 64000, commission: 3200, payable: 60800 },
-  { id: 'COM003', name: 'QuickRide Cabs',       phone: '+91 91234 56789', trips: 28, total: 52000, commission: 2600, payable: 49400 },
-  { id: 'COM004', name: 'Metro Car Rentals',    phone: '+91 92345 67890', trips: 19, total: 38000, commission: 1900, payable: 36100 },
-  { id: 'COM005', name: 'Sunrise Cab Services', phone: '+91 93456 78901', trips: 15, total: 28000, commission: 1400, payable: 26600 },
-  { id: 'COM006', name: 'Royal Fleet India',    phone: '+91 94567 89012', trips: 12, total: 22500, commission: 1125, payable: 21375 },
-  { id: 'COM007', name: 'Swift Rentals',        phone: '+91 95678 90123', trips:  9, total: 16800, commission:  840, payable: 15960 },
-];
+const demoCompanyReports = [];
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 

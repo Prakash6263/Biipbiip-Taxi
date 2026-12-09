@@ -149,6 +149,14 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 0.82rem;
 }
 
+/* Custom class to handle clean address wrapping without text overlapping */
+.wrapped-address-cell {
+  white-space: normal !important;
+  word-break: break-word !important;
+  min-width: 180px !important;
+  max-width: 240px !important;
+}
+
 .data-table tbody tr:last-child td {
   border-bottom: none;
 }
@@ -471,3 +479,16 @@ h1, h2, h3, h4, h5, h6 {
 .bg-3 i { color: #fff; }
 .bg-4 { background-color: #07185e; }
 .bg-4 i { color: #fff; }
+
+/* Role Badge custom colors for light/dark mode */
+.role-badge {
+  color: #031e3c;
+  border-color: rgba(3, 30, 60, 0.2);
+  background-color: rgba(3, 30, 60, 0.04);
+}
+
+[data-layout-mode="dark"] .role-badge {
+  color: #e2e8f0 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}

@@ -1,4 +1,4 @@
-export const STORAGE_KEY = 'car_rental_admin_panel_state_v1';
+export const STORAGE_KEY = 'car_rental_admin_panel_state_v2';
 
 export const uid = (prefix = 'id') => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 

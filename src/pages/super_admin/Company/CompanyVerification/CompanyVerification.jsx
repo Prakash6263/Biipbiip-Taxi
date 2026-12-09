@@ -6,7 +6,14 @@ import { formatDate } from '../../../../utils/storage';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const CompanyVerification = ({ onShowDetail }) => {
-  const { state } = useApp();
+  const { state, currentUser, syncAllCompanies } = useApp();
+
+  useEffect(() => {
+    if (currentUser?.token) {
+      syncAllCompanies(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Car, ClipboardCheck, Clock3, IndianRupee } from 'lucide-react';
 import Badge from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
@@ -6,13 +7,24 @@ import { useApp } from '../../context/AppContext';
 import { currency, formatDate } from '../../utils/storage';
 
 const AdminDashboard = ({ setActivePage }) => {
-  const { state, currentUser } = useApp();
+  const { state, currentUser, syncCompanyCars, syncMyCompany, syncCompanyRentalBookings } = useApp();
+
+  useEffect(() => {
+    if (currentUser?.token && currentUser?.role === 'admin') {
+      syncCompanyCars(currentUser.token);
+      syncMyCompany(currentUser.token);
+      syncCompanyRentalBookings(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
+
   const company = state.companies.find((item) => item.id === currentUser?.companyId);
   const cars = state.cars.filter((car) => car.companyId === company?.id);
   const requests = state.rentalRequests.filter((request) => request.companyId === company?.id);
   const activeRequests = requests.filter((request) => request.status === 'active');
   const pendingRequests = requests.filter((request) => request.status === 'pending');
   const totalRevenue = activeRequests.reduce((sum, request) => {
+    if (request.totalAmount) return sum + Number(request.totalAmount);
     const car = state.cars.find((item) => item.id === request.carId);
     const days = Math.max(1, Math.ceil((new Date(request.returnDate) - new Date(request.pickupDate)) / 86400000));
     return sum + Number(car?.pricePerDay || 0) * days;
@@ -65,7 +77,7 @@ const AdminDashboard = ({ setActivePage }) => {
                   return (
                     <tr key={request.id} className="hover:bg-slate-50">
                       <td className="px-3 py-4 font-semibold text-slate-950">{request.customerName}</td>
-                      <td className="px-3 py-4 text-slate-600">{car?.name || 'Deleted car'}</td>
+                      <td className="px-3 py-4 text-slate-600">{request.carName || car?.name || 'Deleted car'}</td>
                       <td className="px-3 py-4 text-slate-600">{request.pickupDate} → {request.returnDate}</td>
                       <td className="px-3 py-4"><Badge status={request.status} /></td>
                       <td className="px-3 py-4 text-slate-500">{formatDate(request.createdAt)}</td>

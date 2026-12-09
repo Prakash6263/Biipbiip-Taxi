@@ -94,7 +94,7 @@ const VerificationRequestDetail = ({ verificationId, setActivePage, onClose, isD
         <h3 className="text-lg font-bold text-slate-950">Request Not Found</h3>
         <p className="text-sm text-slate-500 mt-2">The verification request you are looking for does not exist or has been removed.</p>
         <button
-          onClick={() => setActivePage('verification-requests')}
+          onClick={() => setActivePage('drivers-verification')}
           className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[#00D6CC] px-5 py-2.5 font-bold text-white hover:opacity-90 transition shadow-lg shadow-[#00D6CC]/20"
         >
           <ArrowLeft size={16} /> Back to Requests
@@ -1075,9 +1075,18 @@ const VerificationRequestDetail = ({ verificationId, setActivePage, onClose, isD
           {detailsTab === 'driver' && (
             <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-soft space-y-6 animate-slideIn">
               <div className="flex items-center gap-4 border-b border-slate-100 pb-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#00D6CC] to-[#00b0cc] text-white shadow-md shadow-[#00D6CC]/20">
-                  <User size={22} />
-                </div>
+                {req.avatar ? (
+                  <img
+                    src={req.avatar}
+                    alt={req.userName}
+                    className="h-12 w-12 rounded-2xl object-cover border border-slate-200 shadow-sm"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#00D6CC] to-[#00b0cc] text-white shadow-md shadow-[#00D6CC]/20">
+                    <User size={22} />
+                  </div>
+                )}
                 <div>
                   <h3 className="text-lg font-bold text-slate-900">Driver Profile Details</h3>
                   <p className="text-xs text-slate-400">Personal contact and authentication info</p>
@@ -1107,11 +1116,23 @@ const VerificationRequestDetail = ({ verificationId, setActivePage, onClose, isD
                 </div>
 
                 <div className="space-y-1.5 bg-slate-50/50 p-3.5 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Associated Company ID</p>
-                  <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                    <Building size={14} className="text-slate-400" />
-                    <span className="font-mono">{req.companyId || '—'}</span>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Gender &amp; Availability</p>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-700 capitalize">
+                    <span>{req.gender || '—'}</span>
+                    <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${req.isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}`}>
+                      {req.isOnline ? 'Online' : 'Offline'}
+                    </span>
                   </div>
+                </div>
+
+                <div className="space-y-1.5 bg-slate-50/50 p-3.5 rounded-2xl border border-slate-100">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">National ID Number</p>
+                  <p className="text-sm font-mono font-bold text-slate-800">{req.nationalIdNumber || '—'}</p>
+                </div>
+
+                <div className="space-y-1.5 bg-slate-50/50 p-3.5 rounded-2xl border border-slate-100">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Driver License Number</p>
+                  <p className="text-sm font-mono font-bold text-slate-800">{req.driverLicenseNumber || '—'}</p>
                 </div>
               </div>
             </div>
@@ -1140,6 +1161,14 @@ const VerificationRequestDetail = ({ verificationId, setActivePage, onClose, isD
                   <p className="mt-1 text-sm font-mono font-bold text-[#00D6CC] bg-[#00D6CC]/5 px-3 py-1 rounded-xl w-max border border-[#00D6CC]/15">
                     {req.registrationNo || '—'}
                   </p>
+                </div>
+                <div className="space-y-1 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Fuel Type</p>
+                  <p className="text-sm font-bold text-slate-800">{req.fuelType || '—'}</p>
+                </div>
+                <div className="space-y-1 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Manufacturing Year</p>
+                  <p className="text-sm font-bold text-slate-800">{req.year || '—'}</p>
                 </div>
               </div>
 

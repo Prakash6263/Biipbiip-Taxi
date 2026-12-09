@@ -23,6 +23,7 @@ const SuperAdminDashboard = () => {
   const totalCarsListed       = stats.totalCarsListed             ?? state.cars.length;
   const totalDrivers          = stats.totalDrivers                ?? 0;
   const totalRides            = stats.totalRides                  ?? 0;
+  const totalParcels          = stats.totalParcels                ?? 0;
   const platformRevenue       = stats.platformRevenue             ?? 0;
 
   return (
@@ -68,9 +69,9 @@ const SuperAdminDashboard = () => {
         </div>
       </div>
 
-      {/* ── Second Row: 3 KPI Cards ─────────────────────────── */}
+      {/* ── Second Row: 4 KPI Cards ─────────────────────────── */}
       <div className="row mb-3 g-4">
-        <div className="col-xl-4 col-sm-6 col-12">
+        <div className="col-xl-3 col-sm-6 col-12">
           <StatCard
             title="Total Drivers"
             value={totalDrivers}
@@ -79,7 +80,7 @@ const SuperAdminDashboard = () => {
             faIcon="fa-solid fa-users"
           />
         </div>
-        <div className="col-xl-4 col-sm-6 col-12">
+        <div className="col-xl-3 col-sm-6 col-12">
           <StatCard
             title="Total Rides"
             value={totalRides.toLocaleString()}
@@ -88,10 +89,19 @@ const SuperAdminDashboard = () => {
             faIcon="fa-solid fa-route"
           />
         </div>
-        <div className="col-xl-4 col-sm-12 col-12">
+        <div className="col-xl-3 col-sm-6 col-12">
+          <StatCard
+            title="Total Parcels"
+            value={totalParcels.toLocaleString()}
+            subtitle="Delivered parcels to date"
+            colorVariant="purple"
+            faIcon="fa-solid fa-box"
+          />
+        </div>
+        <div className="col-xl-3 col-sm-6 col-12">
           <StatCard
             title="Platform Revenue"
-            value={`₹${Number(platformRevenue).toLocaleString()}`}
+            value={`₹${Number(platformRevenue).toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
             subtitle="Total earnings collected"
             colorVariant="green"
             faIcon="fa-solid fa-sack-dollar"

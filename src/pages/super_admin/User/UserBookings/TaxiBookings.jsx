@@ -103,8 +103,8 @@ const TaxiBookings = () => {
                   <th className="font-bold text-slate-400">Driver Name</th>
                   <th className="font-bold text-slate-400">Car Name</th>
                   <th className="font-bold text-slate-400">Car No</th>
-                  <th className="font-bold text-slate-400">Pickup</th>
-                  <th className="font-bold text-slate-400">Drop Point</th>
+                  <th className="font-bold text-slate-400 wrapped-address-cell">Pickup</th>
+                  <th className="font-bold text-slate-400 wrapped-address-cell">Drop Point</th>
                   <th className="font-bold text-slate-400">Fare</th>
                   <th className="font-bold text-slate-400 text-center">Status</th>
                   <th className="font-bold text-slate-400 text-right">Created</th>
@@ -146,12 +146,12 @@ const TaxiBookings = () => {
                     <td className="text-slate-600 font-mono text-xs">{t.carNo || '—'}</td>
 
                     {/* Pickup */}
-                    <td className="text-xs text-slate-700 whitespace-normal break-words min-w-[180px] max-w-[240px]">
+                    <td className="text-xs text-slate-700 wrapped-address-cell">
                       {t.pickup}
                     </td>
 
                     {/* Drop */}
-                    <td className="text-xs text-slate-700 whitespace-normal break-words min-w-[180px] max-w-[240px]">
+                    <td className="text-xs text-slate-700 wrapped-address-cell">
                       {t.dropPoint}
                     </td>
 

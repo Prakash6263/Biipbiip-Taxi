@@ -1,10 +1,19 @@
+import { useEffect } from 'react';
 import Badge from '../../components/Badge';
 import FilePreview from '../../components/FilePreview';
 import { useApp } from '../../context/AppContext';
 import { formatDate } from '../../utils/storage';
 
 const CompanyProfile = () => {
-  const { state, currentUser } = useApp();
+  const { state, currentUser, syncMyCompany } = useApp();
+
+  useEffect(() => {
+    if (currentUser?.token && currentUser?.role === 'admin') {
+      syncMyCompany(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
+
   const company = state.companies.find((item) => item.id === currentUser?.companyId);
 
   if (!company) {

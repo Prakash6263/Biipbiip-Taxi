@@ -16,7 +16,14 @@ import {
 } from 'lucide-react';
 
 const SupportSystem = () => {
-  const { state, currentUser, createSupportTicket, addSupportTicketMessage, updateSupportTicketStatus } = useApp();
+  const { state, currentUser, createSupportTicket, addSupportTicketMessage, updateSupportTicketStatus, syncAllSupport } = useApp();
+
+  useEffect(() => {
+    if (currentUser?.role === 'super_admin' && currentUser?.token) {
+      syncAllSupport(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token, currentUser?.role]);
   
   // State for Navigation / Views
   const [viewMode, setViewMode] = useState('list'); // 'list', 'create', 'chat'
@@ -121,6 +128,7 @@ const SupportSystem = () => {
       case 'In Progress':
         return 'bg-[#00D6CC]/15 text-[#00D6CC] border border-[#00D6CC]/20';
       case 'Resolved':
+      case 'Closed':
         return 'bg-slate-100 text-slate-600 border border-slate-200';
       default:
         return 'bg-slate-100 text-slate-800';

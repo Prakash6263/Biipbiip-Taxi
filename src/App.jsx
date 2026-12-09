@@ -30,6 +30,7 @@ import UserBookings from './pages/super_admin/User/UserBookings/UserBookings';
 import UsersAll from './pages/super_admin/User/Users/UsersAll';
 import RentalBookings from './pages/super_admin/User/UserBookings/RentalBookings';
 import TaxiBookings from './pages/super_admin/User/UserBookings/TaxiBookings';
+import ParcelBookings from './pages/super_admin/User/UserBookings/ParcelBookings';
 import CompanyCarVerification from './pages/super_admin/Company/CarVerification/CompanyCarVerification';
 import CompanyCarDetail from './pages/super_admin/Company/Companies/CompanyCarDetail';
 import EarningReports from './pages/super_admin/EarningReports/EarningReports';
@@ -43,6 +44,8 @@ import RideStatements from './pages/super_admin/TripsAndRides/RideStatements';
 import DisplayCancelReasons from './pages/super_admin/CancelReasons/DisplayCancelReasons';
 import AddCancelReasons from './pages/super_admin/CancelReasons/AddCancelReasons';
 import SupportSystem from './pages/shared/SupportSystem';
+import RideTypes from './pages/super_admin/RideTypes/RideTypes';
+import Faqs from './pages/super_admin/Faqs/Faqs';
 
 const ROLE_CONFIG = {
   public: {
@@ -90,6 +93,7 @@ const ROLE_CONFIG = {
       'users-all',
       'rental-bookings',
       'taxi-bookings',
+      'parcel-bookings',
       'driver-payment-reports',
       'company-payment-reports',
       'makers-list',
@@ -103,6 +107,8 @@ const ROLE_CONFIG = {
       'yearly-ride-statement',
       'add-cancel-reason',
       'display-cancel-reasons',
+      'ride-types',
+      'faqs',
       'support-system',
     ],
   },
@@ -128,8 +134,9 @@ const App = () => {
     return roleConfig.defaultPage;
   });
 
-  const [selectedVerificationId, setSelectedVerificationId] =
-    useState(null);
+  const [selectedVerificationId, setSelectedVerificationId] = useState(
+    () => localStorage.getItem('car_rental_selected_verification_id') || null
+  );
 
   const [selectedCompanyId, setSelectedCompanyId] =
     useState(null);
@@ -155,6 +162,9 @@ const App = () => {
   const handleShowVerificationDetail = useCallback(
     (verificationId) => {
       setSelectedVerificationId(verificationId);
+      if (verificationId) {
+        localStorage.setItem('car_rental_selected_verification_id', verificationId);
+      }
       setActivePage('verification-detail');
     },
     []
@@ -349,6 +359,9 @@ const App = () => {
       'taxi-bookings': (
         <TaxiBookings />
       ),
+      'parcel-bookings': (
+        <ParcelBookings />
+      ),
       'company-car-verification': (
         <CompanyCarVerification
           onShowDetail={handleShowCompanyCarDetail}
@@ -396,6 +409,8 @@ const App = () => {
           }}
         />
       ),
+      'ride-types': <RideTypes />,
+      'faqs': <Faqs />,
       'support-system': <SupportSystem />,
     };
 

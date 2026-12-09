@@ -1,6 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useApp } from '../../../context/AppContext';
-import { getDriverRides } from '../../../data/ridesData';
 import { formatDate, currency } from '../../../utils/storage';
 import {
   Calendar,
@@ -21,7 +20,14 @@ import {
 } from 'lucide-react';
 
 const RideStatements = ({ mode = 'overall' }) => {
-  const { state } = useApp();
+  const { state, currentUser, syncAllTaxiBookings } = useApp();
+
+  useEffect(() => {
+    if (currentUser?.token) {
+      syncAllTaxiBookings(currentUser.token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.token]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDriver, setSelectedDriver] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
@@ -38,30 +44,29 @@ const RideStatements = ({ mode = 'overall' }) => {
     return (state.verificationRequests || []).filter(d => d.status === 'verified');
   }, [state.verificationRequests]);
 
-  // Aggregate all rides across verified drivers
+  // Aggregate rides only from live state (no mock generator)
   const allRides = useMemo(() => {
-    const ridesList = [];
-    drivers.forEach(driver => {
-      const driverRides = getDriverRides(driver.id);
-      driverRides.forEach((ride, i) => {
-        const numericId = 2400 + (driver.id.charCodeAt(driver.id.length - 1) * 3) + i;
-        ridesList.push({
-          ...ride,
-          displayId: String(numericId),
-          driverName: driver.userName,
-          driverPhone: driver.userPhone,
-          carName: driver.carName,
-          registrationNo: driver.registrationNo,
-          commission: Math.round(ride.price * 0.1) // 10% commission
-        });
-      });
-    });
-    return ridesList;
-  }, [drivers]);
+    return (state.taxiBookings || []).map((b, i) => ({
+      id: b.id || b.bookingId || String(i + 1),
+      displayId: b.bookingId || b.id || String(i + 1),
+      driverName: b.driverName || '—',
+      driverPhone: b.phone || b.driverPhone || '—',
+      carName: b.carName || b.vehicleType || '—',
+      registrationNo: b.carNo || b.registrationNo || '—',
+      price: Number(b.fare || b.totalAmount || 0),
+      tip: Number(b.tip || 0),
+      commission: Math.round(Number(b.fare || b.totalAmount || 0) * 0.1),
+      status: (b.status || 'pending').toLowerCase(),
+      date: b.createdAt || new Date().toISOString(),
+      pickup: b.pickup || b.pickupLocation || '—',
+      drop: b.dropPoint || b.dropLocation || '—',
+      customerName: b.customerName || '—',
+    }));
+  }, [state.taxiBookings]);
 
   // Timeframe filtered rides based on the mode (Overall, Daily, Monthly, Yearly)
   const timeframeRides = useMemo(() => {
-    const todayRef = new Date('2026-08-19');
+    const todayRef = new Date();
     
     return allRides.filter(ride => {
       const rideDate = new Date(ride.date);
@@ -120,14 +125,16 @@ const RideStatements = ({ mode = 'overall' }) => {
   // Overall KPI Stats based on the timeframe rides
   const stats = useMemo(() => {
     const totalRides = timeframeRides.length;
-    const cancelledRides = timeframeRides.filter(r => r.status === 'Cancelled').length;
-    const completedRides = timeframeRides.filter(r => r.status === 'Completed').length;
+    const cancelledList = timeframeRides.filter(r => (r.status || '').toLowerCase() === 'cancelled');
+    const completedList = timeframeRides.filter(r => (r.status || '').toLowerCase() === 'completed');
+    const cancelledRides = cancelledList.length;
+    const completedRides = completedList.length;
     
     // Sum price of completed rides
-    const totalFare = timeframeRides.filter(r => r.status === 'Completed').reduce((sum, r) => sum + r.price, 0);
-    const totalTips = timeframeRides.filter(r => r.status === 'Completed').reduce((sum, r) => sum + r.tip, 0);
+    const totalFare = completedList.reduce((sum, r) => sum + (r.price || 0), 0);
+    const totalTips = completedList.reduce((sum, r) => sum + (r.tip || 0), 0);
     const totalRevenue = totalFare + totalTips;
-    const totalCommission = timeframeRides.filter(r => r.status === 'Completed').reduce((sum, r) => sum + r.commission, 0);
+    const totalCommission = completedList.reduce((sum, r) => sum + (r.commission || 0), 0);
 
     return { totalRides, cancelledRides, completedRides, totalRevenue, totalCommission };
   }, [timeframeRides]);
@@ -425,10 +432,16 @@ const RideStatements = ({ mode = 'overall' }) => {
                       <td className="font-semibold text-slate-500 text-xs">
                         {ride.displayId}
                       </td>
-                      <td className="text-slate-700 text-xs leading-relaxed max-w-[280px]">
+                      <td
+                        className="text-slate-700 text-xs leading-relaxed max-w-[260px] whitespace-normal break-words"
+                        style={{ whiteSpace: 'normal', wordBreak: 'break-word', minWidth: '200px' }}
+                      >
                         {ride.pickup}
                       </td>
-                      <td className="text-slate-700 text-xs leading-relaxed max-w-[280px]">
+                      <td
+                        className="text-slate-700 text-xs leading-relaxed max-w-[260px] whitespace-normal break-words"
+                        style={{ whiteSpace: 'normal', wordBreak: 'break-word', minWidth: '200px' }}
+                      >
                         {ride.drop}
                       </td>
                       <td className="text-slate-600 text-xs">
@@ -441,7 +454,11 @@ const RideStatements = ({ mode = 'overall' }) => {
                       <td className="text-center">
                         <span
                           className={`inline-flex rounded px-2 py-0.5 text-[10px] font-bold text-white uppercase ${
-                            ride.status === 'Completed' ? 'bg-[#00B5AD]' : 'bg-[#E63946]'
+                            (ride.status || '').toLowerCase() === 'completed'
+                              ? 'bg-[#00B5AD]'
+                              : (ride.status || '').toLowerCase() === 'cancelled'
+                                ? 'bg-[#E63946]'
+                                : 'bg-amber-500'
                           }`}
                         >
                           {ride.status}

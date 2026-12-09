@@ -1,66 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { seedState } from '../data/mockData';
 import { loadState, saveState, uid } from '../utils/storage';
-import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdminApi, fetchAllDriversApi, updateDriverStatusApi, fetchAllCompaniesApi, updateCompanyStatusApi, fetchAllCompanyCarsApi, updateCompanyCarStatusApi, fetchDashboardStatsApi, fetchDriverRidesStatsApi, fetchDriverRatingsApi, deleteDriverRatingApi, fetchAllUsersApi, fetchSuperAdminRentalBookingsApi, fetchSuperAdminTaxiBookingsApi } from '../utils/api';
+import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdminApi, fetchAllDriversApi, updateDriverStatusApi, fetchAllCompaniesApi, updateCompanyStatusApi, fetchAllCompanyCarsApi, updateCompanyCarStatusApi, fetchDashboardStatsApi, fetchDriverRidesStatsApi, fetchDriverRatingsApi, deleteDriverRatingApi, fetchAllUsersApi, fetchSuperAdminRentalBookingsApi, fetchSuperAdminTaxiBookingsApi, fetchAllCouponsApi, createCouponApi, toggleCouponStatusApi, deleteCouponApi, fetchCouponStatsApi, fetchMyCompanyApi, fetchCompanyRentalBookingsApi, updateCompanyRentalBookingStatusApi, fetchRideTypesApi, createRideTypeApi, updateRideTypeApi, deleteRideTypeApi, fetchFaqsApi, createFaqApi, updateFaqApi, deleteFaqApi, fetchAllSupportApi, updateSupportStatusApi, fetchSuperAdminParcelBookingsApi, fetchSuperAdminParcelStatsApi, fetchSuperAdminParcelByIdApi, cancelSuperAdminParcelApi } from '../utils/api';
 
 const AppContext = createContext(null);
 
-const defaultCancelReasons = [
-  { id: '1', reasonText: 'No driver available; reservation cancelled by the system.', reasonTextPt: 'Sem motorista disponível; reserva cancelada pelo Sistema.', status: 'Active' },
-  { id: '2', reasonText: 'Change of plans', reasonTextPt: 'Mudança de planos', status: 'Active' },
-  { id: '3', reasonText: 'Driver is too far', reasonTextPt: 'O motorista está muito longe', status: 'Active' },
-  { id: '4', reasonText: 'Driver is not moving', reasonTextPt: 'O motorista não está a mover-se', status: 'Active' },
-  { id: '5', reasonText: 'Long wait time', reasonTextPt: 'Longo tempo de espera', status: 'Active' },
-  { id: '6', reasonText: 'System Auto-Cancel: Timeout (No Driver Accepted)', reasonTextPt: 'Cancelamento Automático: Tempo Limite (Sem Resposta do Motorista)', status: 'Active' },
-];
+const defaultCancelReasons = [];
 
-const defaultSupportTickets = [
-  {
-    id: 't-1',
-    companyId: 'company_1',
-    companyName: 'Apex Rentals',
-    subject: 'Delayed car registration approval',
-    category: 'Car Verification',
-    description: 'We submitted a vehicle (Registration No: MH-12-AB-1234) for verification 3 days ago, but the status is still pending. Can you please expedite this?',
-    status: 'Open',
-    createdAt: '2026-08-18T10:00:00.000Z',
-    messages: [
-      {
-        id: 'msg-1',
-        sender: 'company',
-        senderName: 'Apex Rentals',
-        text: 'We submitted a vehicle (Registration No: MH-12-AB-1234) for verification 3 days ago, but the status is still pending. Can you please expedite this?',
-        timestamp: '2026-08-18T10:00:00.000Z'
-      }
-    ]
-  },
-  {
-    id: 't-2',
-    companyId: 'company_2',
-    companyName: 'DriveEase Ltd',
-    subject: 'Commission payout issue',
-    category: 'Billing',
-    description: 'My invoice shows wrong commission calculation for Maharashtra trips.',
-    status: 'In Progress',
-    createdAt: '2026-08-17T12:30:00.000Z',
-    messages: [
-      {
-        id: 'msg-2',
-        sender: 'company',
-        senderName: 'DriveEase Ltd',
-        text: 'My invoice shows wrong commission calculation for Maharashtra trips.',
-        timestamp: '2026-08-17T12:30:00.000Z'
-      },
-      {
-        id: 'msg-3',
-        sender: 'super_admin',
-        senderName: 'Super Admin',
-        text: 'Hello DriveEase. We are looking into the Maharashtra region commission splits. I will update you here shortly.',
-        timestamp: '2026-08-17T14:45:00.000Z'
-      }
-    ]
-  }
-];
+const defaultSupportTickets = [];
 
 const initialState = () => {
   const loaded = loadState();
@@ -252,19 +199,12 @@ export const AppProvider = ({ children }) => {
 
       setCurrentUser(newAdmin);
       syncCompanyCars(companyData.token);
+      syncMyCompany(companyData.token);
+      syncCompanyRentalBookings(companyData.token);
       return { ok: true, role: 'admin' };
     }
 
-    // 3. Fallback to mock users check
-    const mockUser = state.users.find(
-      (item) => item.email.toLowerCase() === email.toLowerCase() && item.password === password
-    );
-    if (mockUser) {
-      setCurrentUser(mockUser);
-      return { ok: true, role: mockUser.role };
-    }
-
-    // If both backend logins and mock login fail, return the error message
+    // If backend logins fail, return the error message
     const combinedMessage = companyResult.message || superAdminResult.message || 'Invalid credentials or incorrect role.';
     return { ok: false, message: combinedMessage };
   };
@@ -489,6 +429,14 @@ export const AppProvider = ({ children }) => {
         userName,
         userEmail,
         userPhone,
+        avatar: driver.user?.avatar || '',
+        gender: driver.user?.gender || '',
+        isOnline: !!driver.isOnline,
+        isActive: driver.user?.isActive !== undefined ? !!driver.user.isActive : true,
+        nationalIdNumber: driver.nationalIdNumber || '',
+        driverLicenseNumber: driver.driverLicenseNumber || '',
+        fuelType: driver.fuelType || '',
+        year: driver.year || '',
         nationalId,
         driverLicense,
         vehicleRegistration,
@@ -573,7 +521,7 @@ export const AppProvider = ({ children }) => {
 
     const formattedCars = backendCars.map((car) => {
       const company = state.companies.find(c => c.id === (car.companyId?._id || car.companyId));
-      const companyName = company?.companyName || 'Unknown Company';
+      const companyName = car.companyId?.companyName || company?.companyName || 'Unknown Company';
 
       const rawPhotos = car.vehiclePhotos || [];
       const formattedPhotos = rawPhotos.map((photo) => {
@@ -733,7 +681,21 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
-  const approveRentalRequest = (requestId) => {
+  const approveRentalRequest = async (requestId) => {
+    if (currentUser && currentUser.role === 'admin' && currentUser.token) {
+      const apiResult = await updateCompanyRentalBookingStatusApi(currentUser.token, {
+        bookingId: requestId,
+        status: 'ACCEPTED',
+      });
+      if (!apiResult.success) {
+        console.error('Failed to approve rental booking on backend:', apiResult.message);
+        alert(apiResult.message || 'Failed to approve rental booking');
+        return;
+      }
+      await syncCompanyRentalBookings(currentUser.token);
+      return;
+    }
+
     setState((prev) => {
       const request = prev.rentalRequests.find((item) => item.id === requestId);
       return {
@@ -746,7 +708,22 @@ export const AppProvider = ({ children }) => {
     });
   };
 
-  const rejectRentalRequest = (requestId, notes) => {
+  const rejectRentalRequest = async (requestId, notes) => {
+    if (currentUser && currentUser.role === 'admin' && currentUser.token) {
+      const apiResult = await updateCompanyRentalBookingStatusApi(currentUser.token, {
+        bookingId: requestId,
+        status: 'REJECTED',
+        rejectionReason: notes || 'Rejected by company',
+      });
+      if (!apiResult.success) {
+        console.error('Failed to reject rental booking on backend:', apiResult.message);
+        alert(apiResult.message || 'Failed to reject rental booking');
+        return;
+      }
+      await syncCompanyRentalBookings(currentUser.token);
+      return;
+    }
+
     setState((prev) => ({
       ...prev,
       rentalRequests: prev.rentalRequests.map((item) =>
@@ -1052,7 +1029,38 @@ export const AppProvider = ({ children }) => {
   };
 
 
-  const createCoupon = (couponData) => {
+  const createCoupon = async (couponData) => {
+    if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
+      let backendBenefitType = couponData.benefitType;
+      if (couponData.benefitType === 'wallet_cashback') {
+        backendBenefitType = 'Wallet Cashback';
+      } else if (couponData.benefitType === 'rental_discount') {
+        backendBenefitType = 'Rental Discount';
+      } else if (couponData.benefitType === 'taxi_booking') {
+        backendBenefitType = 'Taxi Booking';
+      } else if (couponData.benefitType === 'free_day') {
+        backendBenefitType = 'Free Booking Day';
+      }
+
+      const formattedData = {
+        couponCode: couponData.code,
+        campaignTitle: couponData.title,
+        description: couponData.description || '',
+        benefitType: backendBenefitType,
+        benefitValue: Number(couponData.benefitValue),
+        expirationDate: new Date(couponData.expiryDate).toISOString(),
+      };
+
+      const apiResult = await createCouponApi(formattedData, currentUser.token);
+      if (apiResult.success) {
+        await syncAllCoupons(currentUser.token);
+        return { ok: true };
+      } else {
+        console.error('Failed to create coupon on backend:', apiResult.message);
+        return { ok: false, message: apiResult.message };
+      }
+    }
+
     const newCoupon = {
       id: uid('coupon'),
       ...couponData,
@@ -1065,14 +1073,32 @@ export const AppProvider = ({ children }) => {
     return { ok: true };
   };
 
-  const deleteCoupon = (couponId) => {
+  const deleteCoupon = async (couponId) => {
+    if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
+      const apiResult = await deleteCouponApi(couponId, currentUser.token);
+      if (apiResult.success) {
+        await syncAllCoupons(currentUser.token);
+        return;
+      }
+      console.error('Failed to delete coupon on backend:', apiResult.message);
+    }
+
     setState((prev) => ({
       ...prev,
       coupons: (prev.coupons || []).filter((c) => c.id !== couponId),
     }));
   };
 
-  const toggleCouponStatus = (couponId) => {
+  const toggleCouponStatus = async (couponId) => {
+    if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
+      const apiResult = await toggleCouponStatusApi(couponId, currentUser.token);
+      if (apiResult.success) {
+        await syncAllCoupons(currentUser.token);
+        return;
+      }
+      console.error('Failed to toggle coupon status on backend:', apiResult.message);
+    }
+
     setState((prev) => ({
       ...prev,
       coupons: (prev.coupons || []).map((c) => {
@@ -1203,6 +1229,302 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
+  const syncAllCoupons = async (token) => {
+    const apiResult = await fetchAllCouponsApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync coupons from backend:', apiResult.message);
+      return;
+    }
+
+    const backendCoupons = apiResult.coupons || [];
+    const formattedCoupons = backendCoupons.map((coupon) => {
+      let frontendBenefitType = coupon.benefitType;
+      if (coupon.benefitType === 'CASHBACK' || coupon.benefitType === 'Wallet Cashback') {
+        frontendBenefitType = 'wallet_cashback';
+      } else if (coupon.benefitType === 'PERCENTAGE_DISCOUNT' || coupon.benefitType === 'Rental Discount') {
+        frontendBenefitType = 'rental_discount';
+      } else if (coupon.benefitType === 'Taxi Booking') {
+        frontendBenefitType = 'taxi_booking';
+      } else if (coupon.benefitType === 'FREE_DAYS' || coupon.benefitType === 'Free Booking Day') {
+        frontendBenefitType = 'free_day';
+      }
+
+      return {
+        id: coupon._id,
+        code: coupon.couponCode || '',
+        title: coupon.campaignTitle || '',
+        description: coupon.description || '',
+        benefitType: frontendBenefitType,
+        benefitValue: coupon.benefitValue || 0,
+        expiryDate: coupon.expirationDate ? coupon.expirationDate.split('T')[0] : '',
+        status: (coupon.status || 'ACTIVE').toLowerCase(),
+        createdAt: coupon.createdAt || new Date().toISOString(),
+      };
+    });
+
+    setState((prev) => ({
+      ...prev,
+      coupons: formattedCoupons,
+    }));
+  };
+
+  const syncMyCompany = async (token) => {
+    const apiResult = await fetchMyCompanyApi(token);
+    if (!apiResult.success || !apiResult.companyData) {
+      console.error('Failed to sync my company profile:', apiResult.message);
+      return;
+    }
+
+    const companyData = apiResult.companyData;
+    const companyId = companyData._id;
+    const formattedDocs = (companyData.documents || []).map((doc) => {
+      if (typeof doc === 'string') {
+        return {
+          name: doc.split('/').pop() || doc,
+          url: doc.startsWith('http') ? doc : `https://node.aitechnotech.in/biip/api/v1/uploads/${doc}`,
+          uploadedAt: companyData.createdAt || new Date().toISOString(),
+        };
+      }
+      return doc;
+    });
+
+    const formattedCompany = {
+      id: companyId,
+      adminId: companyId,
+      companyName: companyData.companyName,
+      ownerName: companyData.ownerName,
+      email: companyData.email,
+      phone: companyData.phoneNumber,
+      address: companyData.address,
+      city: companyData.city || '',
+      gstNumber: companyData.gstNumber,
+      status: companyData.isVerified ? 'verified' : 'pending',
+      isActive: companyData.isActive,
+      rejectionReason: '',
+      documents: formattedDocs,
+      createdAt: companyData.createdAt || new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      companies: [
+        ...prev.companies.filter((c) => c.id !== companyId),
+        formattedCompany,
+      ],
+    }));
+  };
+
+  const syncCompanyRentalBookings = async (token) => {
+    const apiResult = await fetchCompanyRentalBookingsApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync company rental bookings:', apiResult.message);
+      return;
+    }
+
+    const bookings = apiResult.bookings || [];
+    const formattedRequests = bookings.map((b) => {
+      const rawStatus = (b.status || 'PENDING').toUpperCase();
+      let status = 'pending';
+      if (rawStatus === 'ACCEPTED' || rawStatus === 'ACTIVE' || rawStatus === 'CONFIRMED') status = 'active';
+      else if (rawStatus === 'REJECTED' || rawStatus === 'CANCELLED') status = 'rejected';
+      else if (rawStatus === 'COMPLETED' || rawStatus === 'RETURNED') status = 'returned';
+
+      const userObj = typeof b.userId === 'object' && b.userId !== null ? b.userId : (b.user || {});
+      const carObj = typeof b.carId === 'object' && b.carId !== null ? b.carId : (b.car || {});
+
+      return {
+        id: b._id,
+        companyId: typeof b.companyId === 'object' ? b.companyId?._id : (b.companyId || currentUser?.companyId),
+        carId: carObj._id || b.carId,
+        carName: carObj.carName || `${carObj.vehicleBrand || ''} ${carObj.vehicleModel || ''}`.trim(),
+        customerName: userObj.fullName || `${userObj.firstName || ''} ${userObj.lastName || ''}`.trim() || b.customerName || 'Customer',
+        customerEmail: userObj.email || b.customerEmail || '',
+        customerPhone: userObj.phoneNumber || b.customerPhone || '',
+        pickupDate: b.pickupDate ? String(b.pickupDate).split('T')[0] : '',
+        returnDate: b.returnDate ? String(b.returnDate).split('T')[0] : '',
+        pickupLocation: b.pickupLocation || b.address || 'Company Office',
+        totalAmount: b.totalAmount || b.totalPrice || 0,
+        status,
+        adminNotes: b.rejectionReason || b.adminNotes || '',
+        userDocuments: (b.documents || b.userDocuments || []).map((doc) =>
+          typeof doc === 'string' ? { name: doc.split('/').pop() || doc, url: doc } : doc
+        ),
+        createdAt: b.createdAt || new Date().toISOString(),
+      };
+    });
+
+    setState((prev) => {
+      const companyId = currentUser?.companyId;
+      const otherRequests = prev.rentalRequests.filter(
+        (r) => companyId && r.companyId !== companyId && !r.id.startsWith('6')
+      );
+      return {
+        ...prev,
+        rentalRequests: [...otherRequests, ...formattedRequests],
+      };
+    });
+  };
+
+  const syncRideTypes = async (token) => {
+    const apiResult = await fetchRideTypesApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync ride types:', apiResult.message);
+      return { ok: false, message: apiResult.message };
+    }
+    setState((prev) => ({
+      ...prev,
+      rideTypes: apiResult.rideTypes || [],
+    }));
+    return { ok: true, rideTypes: apiResult.rideTypes || [] };
+  };
+
+  const createRideType = async (data) => {
+    if (!currentUser?.token) return { ok: false, message: 'Not authenticated' };
+    const apiResult = await createRideTypeApi(currentUser.token, data);
+    if (!apiResult.success) return { ok: false, message: apiResult.message };
+    await syncRideTypes(currentUser.token);
+    return { ok: true, message: apiResult.message };
+  };
+
+  const updateRideType = async (id, data) => {
+    if (!currentUser?.token) return { ok: false, message: 'Not authenticated' };
+    const apiResult = await updateRideTypeApi(currentUser.token, id, data);
+    if (!apiResult.success) return { ok: false, message: apiResult.message };
+    await syncRideTypes(currentUser.token);
+    return { ok: true, message: apiResult.message };
+  };
+
+  const deleteRideType = async (id) => {
+    if (!currentUser?.token) return { ok: false, message: 'Not authenticated' };
+    const apiResult = await deleteRideTypeApi(currentUser.token, id);
+    if (!apiResult.success) return { ok: false, message: apiResult.message };
+    await syncRideTypes(currentUser.token);
+    return { ok: true, message: apiResult.message };
+  };
+
+  const syncFaqs = async (token) => {
+    const apiResult = await fetchFaqsApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync FAQs:', apiResult.message);
+      return { ok: false, message: apiResult.message };
+    }
+    setState((prev) => ({
+      ...prev,
+      faqs: apiResult.faqs || [],
+    }));
+    return { ok: true, faqs: apiResult.faqs || [] };
+  };
+
+  const createFaq = async (data) => {
+    if (!currentUser?.token) return { ok: false, message: 'Not authenticated' };
+    const apiResult = await createFaqApi(currentUser.token, data);
+    if (!apiResult.success) return { ok: false, message: apiResult.message };
+    await syncFaqs(currentUser.token);
+    return { ok: true, message: apiResult.message };
+  };
+
+  const updateFaq = async (id, data) => {
+    if (!currentUser?.token) return { ok: false, message: 'Not authenticated' };
+    const apiResult = await updateFaqApi(currentUser.token, id, data);
+    if (!apiResult.success) return { ok: false, message: apiResult.message };
+    await syncFaqs(currentUser.token);
+    return { ok: true, message: apiResult.message };
+  };
+
+  const deleteFaq = async (id) => {
+    if (!currentUser?.token) return { ok: false, message: 'Not authenticated' };
+    const apiResult = await deleteFaqApi(currentUser.token, id);
+    if (!apiResult.success) return { ok: false, message: apiResult.message };
+    await syncFaqs(currentUser.token);
+    return { ok: true, message: apiResult.message };
+  };
+
+  const syncAllSupport = async (token) => {
+    const apiResult = await fetchAllSupportApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync support requests:', apiResult.message);
+      return;
+    }
+    const formatted = (apiResult.supportRequests || []).map((item) => {
+      const userObj = typeof item.userId === 'object' && item.userId !== null ? item.userId : (item.user || {});
+      const rawStatus = (item.status || 'OPEN').toUpperCase();
+      let status = 'Open';
+      if (rawStatus === 'IN_PROGRESS') status = 'In Progress';
+      else if (rawStatus === 'RESOLVED') status = 'Resolved';
+      else if (rawStatus === 'CLOSED') status = 'Closed';
+
+      return {
+        id: item._id,
+        companyId: item.companyId || userObj._id || '',
+        companyName: userObj.fullName || `${userObj.firstName || ''} ${userObj.lastName || ''}`.trim() || userObj.email || item.email || 'User',
+        subject: item.subject || item.title || 'Support Request',
+        category: item.category || item.type || 'General',
+        description: item.message || item.description || '',
+        status,
+        rawStatus,
+        createdAt: item.createdAt || new Date().toISOString(),
+        messages: [
+          {
+            id: `msg-${item._id}`,
+            sender: 'company',
+            senderName: userObj.fullName || userObj.email || 'User',
+            text: item.message || item.description || '',
+            timestamp: item.createdAt || new Date().toISOString(),
+          },
+        ],
+      };
+    });
+
+    setState((prev) => ({
+      ...prev,
+      supportTickets: formatted,
+    }));
+  };
+
+  const syncParcelBookings = async (token, status = '') => {
+    const apiResult = await fetchSuperAdminParcelBookingsApi(token, status);
+    if (!apiResult.success) {
+      console.error('Failed to sync parcel bookings:', apiResult.message);
+      return { ok: false, message: apiResult.message };
+    }
+    setState((prev) => ({
+      ...prev,
+      parcelBookings: apiResult.parcelBookings || [],
+    }));
+    return { ok: true, parcelBookings: apiResult.parcelBookings || [] };
+  };
+
+  const syncParcelStats = async (token) => {
+    const apiResult = await fetchSuperAdminParcelStatsApi(token);
+    if (!apiResult.success) {
+      console.error('Failed to sync parcel stats:', apiResult.message);
+      return { ok: false, message: apiResult.message };
+    }
+    setState((prev) => ({
+      ...prev,
+      parcelStats: apiResult.stats || {},
+    }));
+    return { ok: true, stats: apiResult.stats || {} };
+  };
+
+  const getParcelDetail = async (id) => {
+    if (!currentUser?.token) return { ok: false, message: 'Not authenticated' };
+    const apiResult = await fetchSuperAdminParcelByIdApi(currentUser.token, id);
+    if (!apiResult.success) return { ok: false, message: apiResult.message };
+    return { ok: true, parcel: apiResult.parcel };
+  };
+
+  const cancelParcelBooking = async (id) => {
+    if (!currentUser?.token) return { ok: false, message: 'Not authenticated' };
+    const apiResult = await cancelSuperAdminParcelApi(currentUser.token, id);
+    if (!apiResult.success) return { ok: false, message: apiResult.message };
+    await Promise.all([
+      syncParcelBookings(currentUser.token),
+      syncParcelStats(currentUser.token),
+    ]);
+    return { ok: true, message: apiResult.message };
+  };
+
   const deleteDriverRating = async (id) => {
     if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
       const apiResult = await deleteDriverRatingApi(id, currentUser.token);
@@ -1306,7 +1628,23 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
-  const updateSupportTicketStatus = (ticketId, status) => {
+  const updateSupportTicketStatus = async (ticketId, status) => {
+    if (currentUser && currentUser.role === 'super_admin' && currentUser.token) {
+      const statusMap = {
+        'Open': 'OPEN',
+        'In Progress': 'IN_PROGRESS',
+        'Resolved': 'RESOLVED',
+        'Closed': 'CLOSED',
+      };
+      const backendStatus = statusMap[status] || status.toUpperCase().replace(/\s+/g, '_');
+      const apiResult = await updateSupportStatusApi(currentUser.token, ticketId, backendStatus);
+      if (apiResult.success) {
+        await syncAllSupport(currentUser.token);
+        return;
+      }
+      console.error('Failed to update support status on backend:', apiResult.message);
+    }
+
     setState((prev) => ({
       ...prev,
       supportTickets: (prev.supportTickets || []).map((ticket) =>
@@ -1393,6 +1731,22 @@ export const AppProvider = ({ children }) => {
       syncAllUsers,
       syncAllRentalBookings,
       syncAllTaxiBookings,
+      syncAllCoupons,
+      syncMyCompany,
+      syncCompanyRentalBookings,
+      syncRideTypes,
+      createRideType,
+      updateRideType,
+      deleteRideType,
+      syncFaqs,
+      createFaq,
+      updateFaq,
+      deleteFaq,
+      syncAllSupport,
+      syncParcelBookings,
+      syncParcelStats,
+      getParcelDetail,
+      cancelParcelBooking,
     }),
     [state, currentUser],
   );
