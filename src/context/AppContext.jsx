@@ -5,6 +5,40 @@ import { registerCompanyApi, loginCompanyApi, fetchCompanyCarsApi, loginSuperAdm
 
 const AppContext = createContext(null);
 
+let onUnauthorizedHandler = null;
+if (typeof window !== 'undefined' && !window.__biipFetchWrapped) {
+  window.__biipFetchWrapped = true;
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const response = await originalFetch(...args);
+    try {
+      const url = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
+      const isApiCall = url.includes('node.aitechnotech.in/biip/api/v1');
+      const isAuthEndpoint = url.includes('/login') || url.includes('/register');
+      if (isApiCall && !isAuthEndpoint) {
+        if (response.status === 401) {
+          if (onUnauthorizedHandler) onUnauthorizedHandler();
+        } else {
+          const cloned = response.clone();
+          const json = await cloned.json().catch(() => null);
+          const msg = typeof json?.message === 'string' ? json.message.toLowerCase() : '';
+          if (
+            json?.statusCode === 401 ||
+            msg.includes('invalid token') ||
+            msg.includes('unauthorized') ||
+            msg.includes('jwt expired')
+          ) {
+            if (onUnauthorizedHandler) onUnauthorizedHandler();
+          }
+        }
+      }
+    } catch {
+      // Ignore interceptor parsing errors
+    }
+    return response;
+  };
+}
+
 const defaultCancelReasons = [];
 
 const defaultSupportTickets = [];
@@ -215,41 +249,7 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem('car_rental_active_page');
   };
 
-  // Global 401 / Invalid token auto-logout interceptor
-  useEffect(() => {
-    const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
-      const response = await originalFetch(...args);
-      try {
-        const url = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
-        const isApiCall = url.includes('node.aitechnotech.in/biip/api/v1');
-        const isAuthEndpoint = url.includes('/login') || url.includes('/register');
-        if (isApiCall && !isAuthEndpoint) {
-          if (response.status === 401) {
-            logout();
-          } else {
-            const cloned = response.clone();
-            const json = await cloned.json().catch(() => null);
-            const msg = typeof json?.message === 'string' ? json.message.toLowerCase() : '';
-            if (
-              json?.statusCode === 401 ||
-              msg.includes('invalid token') ||
-              msg.includes('unauthorized') ||
-              msg.includes('jwt expired')
-            ) {
-              logout();
-            }
-          }
-        }
-      } catch {
-        // Ignore interceptor parsing errors
-      }
-      return response;
-    };
-    return () => {
-      window.fetch = originalFetch;
-    };
-  }, []);
+  onUnauthorizedHandler = logout;
 
   const registerCompany = async ({ adminName, email, password, company, rawDocuments }) => {
     const existing = state.users.some((user) => user.email.toLowerCase() === email.toLowerCase());
